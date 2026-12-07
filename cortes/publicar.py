@@ -113,4 +113,13 @@ def enviar(video: Path, capa: Path | None, c: dict, quando: datetime) -> dict:
         out["capa"] = t.status_code == 200
         if t.status_code != 200:
             out["capa_erro"] = f"{t.status_code} {t.text[:160]}"
+    pl = CFG.get("playlists", {})
+    lista = pl.get("Shorts") if c["tipo"] == "short" else pl.get(c["fonte"])
+    if lista:       # playlist do criador (longos) ou dos Shorts; falha aqui não derruba a postagem
+        try:
+            p = requests.post("https://www.googleapis.com/youtube/v3/playlistItems", params={"part": "snippet"}, headers=_h(), timeout=60,
+                              json={"snippet": {"playlistId": lista, "resourceId": {"kind": "youtube#video", "videoId": vid}}})
+            out["playlist"] = p.status_code == 200
+        except Exception:
+            out["playlist"] = False
     return out
