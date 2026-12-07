@@ -1,6 +1,6 @@
 # radarmaromba-studio
 
-Canal independente de cortes "Radar Maromba" (@RadarMaromba): acha vídeos novos dos canais de origem, escolhe os momentos
+Canal independente de cortes "Radar Maromba" (@RadarMarombaCortes): acha vídeos novos dos canais de origem, escolhe os momentos
 com o Gemini, baixa os trechos (executor do GitHub no PC), edita, legenda, faz a capa, revisa e agenda no YouTube
 (GitHub Actions). 5 cortes longos + 3 Shorts por dia. Mesma base do repositório cortelivre-studio.
 
