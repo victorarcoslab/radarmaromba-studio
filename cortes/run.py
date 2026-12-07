@@ -13,7 +13,7 @@ from comum import BAIXADOS, DATA, HERE, WORK, sh, agora, de_iso, iso, ler, grava
 
 
 def produzir() -> None:
-    import editar, revisar, publicar
+    import editar, revisar, publicar, capa
     fila = ler("fila.json", [])
     postados = ler("postados.json", [])
     saida = DATA / "amostras"; saida.mkdir(exist_ok=True)
@@ -27,9 +27,15 @@ def produzir() -> None:
             c["tentativas"] = c.get("tentativas", 0) + 1
             continue
         try:
-            ok, motivo = revisar.revisar(c)
-            if not ok:
-                c.update(status="reprovado", motivo=motivo); gravar("fila.json", fila); continue
+            if not c.get("revisado"):                            # o revisor normalmente já passou na etapa escolher
+                ok, motivo = revisar.revisar(c)
+                if not ok:
+                    c.update(status="reprovado", motivo=motivo); gravar("fila.json", fila); continue
+            veiculo = capa.de_terceiros(str(src))
+            if veiculo:
+                c.update(status="reprovado", motivo=f"imagem de terceiros: {veiculo}")
+                log(f"[produzir] {c['clip']}: REPROVADO, programa de {veiculo} (o canal só corta material próprio deles)")
+                gravar("fila.json", fila); continue
             info = editar.editar(c, src)
             lim = 178 if c["tipo"] == "short" else 15 * 60
             if info["duracao"] > lim or info["duracao"] < 20:

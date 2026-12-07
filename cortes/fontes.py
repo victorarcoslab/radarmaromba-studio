@@ -76,6 +76,16 @@ def baixar_audio(vid: str) -> bool:
 def coletar() -> None:
     """Acha vídeos novos e baixa o áudio de cada um; atualiza data/vistos.json (status "audio")."""
     vistos = ler("vistos.json", {})
+    rf = CFG.get("refazer") or {}                         # pedido manual: reprocessar vídeos já vistos (uma vez por número)
+    if rf.get("videos"):
+        fila = ler("fila.json", [])
+        for vid in rf["videos"]:
+            v = vistos.get(vid)
+            if v and v.get("refeito") != rf.get("n"):
+                v.update(status="novo", refeito=rf.get("n")); v.pop("tentativas", None)
+                fila = [c for c in fila if c.get("video") != vid or c.get("status") == "postado"]
+                log(f"[fontes] {vid}: volta para a fila a pedido (refazer {rf.get('n')})")
+        gravar("fila.json", fila); gravar("vistos.json", vistos)
     limite = agora() - timedelta(hours=CFG["idade_max_h"])
     candidatos = []
     for f in CFG["fontes"]:
