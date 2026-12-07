@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+cortes/work/
+cortes/baixados/
+cortes/saida/
+media/

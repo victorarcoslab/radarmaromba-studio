@@ -1,0 +1,120 @@
+name: cortes
+# Canal de cortes: acha vídeos novos, escolhe momentos (Gemini), baixa os trechos (no PC), edita e posta (na nuvem).
+# O download roda num executor próprio (PC do Victor) porque o YouTube recusa o yt-dlp vindo dos servidores do GitHub.
+on:
+  schedule:
+    - cron: "23 9,12,15,18,21,0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run: {description: "1 = não posta nada", default: "0"}
+      amostras: {description: "1 = guarda vídeos reduzidos no ramo amostras (ensaio)", default: "0"}
+  push:
+    branches: ["claude/**"]
+    paths: ["cortes/rodar.json"]
+
+concurrency: {group: cortes, cancel-in-progress: false}
+permissions: {contents: write}
+env:
+  PYTHONUNBUFFERED: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  preparar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+      dry: ${{ steps.gate.outputs.dry }}
+      amostras: ${{ steps.gate.outputs.amostras }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: |
+          ATIVO=$(python3 -c "import json;print(int(json.load(open('cortes/modo.json'))['ativo']))")
+          if [ "${{ github.event_name }}" = schedule ] && [ "$ATIVO" != 1 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ github.event_name }}" = push ]; then echo "dry=1" >> "$GITHUB_OUTPUT"; echo "amostras=1" >> "$GITHUB_OUTPUT";
+          else echo "dry=${{ inputs.dry_run || '0' }}" >> "$GITHUB_OUTPUT"; echo "amostras=${{ inputs.amostras || '0' }}" >> "$GITHUB_OUTPUT"; fi
+      - name: estado
+        if: steps.gate.outputs.skip != '1'
+        env:
+          ENV_FILES: ${{ secrets.ENV_FILES }}
+        run: |
+          if [ -n "$ENV_FILES" ]; then echo "$ENV_FILES" | base64 -d | tar xz; python3 cortes/state.py restore; fi
+          mkdir -p cortes/data && touch cortes/data/.keep
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.skip != '1'
+        with: {name: estado, path: cortes/data, include-hidden-files: true, retention-days: 1}
+
+  coletar:
+    needs: preparar
+    if: needs.preparar.outputs.skip != '1'
+    runs-on: [self-hosted, cortes]      # PC do Victor (Windows): usa o python e o node já instalados nele
+    timeout-minutes: 120
+    defaults:
+      run: {shell: cmd}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: estado, path: cortes/data}
+      - run: python -m pip install -q -U --user "yt-dlp[default]" requests imageio-ffmpeg
+      - name: vídeos novos, momentos e download dos trechos
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python cortes/run.py coletar
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coleta
+          path: |
+            cortes/data
+            cortes/baixados
+          include-hidden-files: true
+          retention-days: 1
+
+  produzir:
+    needs: [preparar, coletar]
+    if: needs.preparar.outputs.skip != '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DRY_RUN: ${{ needs.preparar.outputs.dry }}
+      AMOSTRAS: ${{ needs.preparar.outputs.amostras }}
+      KOKORO_PYTHON: /opt/kokoro/bin/python
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: coleta, path: cortes}
+      - name: segredos
+        env:
+          ENV_FILES: ${{ secrets.ENV_FILES }}
+        run: if [ -n "$ENV_FILES" ]; then echo "$ENV_FILES" | base64 -d | tar xz; fi
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /opt/kokoro
+            ~/.cache/huggingface
+          key: kokoro-pt-v1
+      - name: dependências
+        run: |
+          sudo apt-get install -y -q ffmpeg espeak-ng >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg espeak-ng >/dev/null)
+          pip install -q pillow "opencv-python-headless<5" numpy requests edge-tts
+          if [ ! -x /opt/kokoro/bin/python ]; then
+            sudo python3 -m venv /opt/kokoro && sudo chown -R $USER /opt/kokoro
+            /opt/kokoro/bin/pip install -q --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+            /opt/kokoro/bin/pip install -q --no-cache-dir "kokoro>=0.9.4" soundfile numpy
+          fi
+      - name: edita, revisa e posta
+        run: python cortes/run.py produzir
+      - name: guarda o estado
+        if: always()
+        run: if [ -f cortes/.env ]; then python cortes/state.py save; else echo "sem STATE_KEY, estado não guardado"; fi
+      - name: amostras do ensaio
+        if: always() && needs.preparar.outputs.amostras == '1'
+        run: |
+          [ -d cortes/saida ] || exit 0
+          git config user.name studio-bot; git config user.email studio-bot@users.noreply.github.com
+          git worktree add -q --detach /tmp/wt && cd /tmp/wt
+          git checkout -q --orphan amostras && git rm -rfq . && cp -r "$GITHUB_WORKSPACE/cortes/saida/." .
+          git add -A && git commit -qm "amostras do ensaio" && git push -qf origin amostras
