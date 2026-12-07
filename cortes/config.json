@@ -106,7 +106,9 @@
     "h": 1080
   },
   "idade_max_h": 40,
-  "videos_por_rodada": 8,
+  "videos_por_rodada": 5,
+  "audio_max_s_rodada": 14400,
+  "duracao_max_fonte_s": 12600,
   "duracao_min_fonte_s": 240,
   "altura_download": 1080,
   "voz": "pm_alex",

@@ -117,7 +117,8 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
     if preciso:
         a = max(0.0, ts[i0] - 0.2)
         prox = ts[i1 + 1] if i1 + 1 < len(ts) else dur
-        b = min(dur, min(prox - 0.05, ts[i1] + 1.0))
+        fim_pal = palavras[i1].get("f") or ts[i1] + 0.6
+        b = min(dur, max(fim_pal + 0.12, min(prox - 0.05, fim_pal + 0.45)))
     else:
         a, b = max(0.0, pausa_perto(a, True)), min(dur, pausa_perto(b, False))
     d = b - a
@@ -151,7 +152,7 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
                              smin=s["min_s"] + 4, smax=s["max_s"] - 6, lmin=l["min_s"] + 20, lmax=l["max_s"] - 30)
     user = (f"VÍDEO: {video['titulo']}\nCANAL: {video['fonte']['nome']}\nDURAÇÃO: {video['duracao']} s\n"
             f"ASSUNTOS QUE O NOSSO CANAL JÁ POSTOU NOS ÚLTIMOS DIAS (não repetir): {'; '.join(assuntos_recentes[-40:]) or 'nenhum'}\n\n"
-            "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; sem pontuação e com erros de nome):\n"
+            "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; pode ter erros de nome):\n"
             + transcricao(video["palavras"]))
     d = ask_json(sistema, user, temperature=0.6)
     out = []

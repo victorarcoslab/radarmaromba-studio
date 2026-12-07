@@ -5,7 +5,6 @@ from datetime import timedelta
 import shutil
 JS = ["--js-runtimes", "node"] if shutil.which("node") else []
 from comum import CFG, BAIXADOS, BRT, agora, de_iso, iso, ler, gravar, log, alerta, sh, ffmpeg_bin
-import fontes, escolher
 
 
 def faltam_hoje(fila: list[dict]) -> dict:
@@ -35,17 +34,6 @@ def baixar_trecho(c: dict) -> bool:
 
 def main() -> None:
     fila = ler("fila.json", [])
-    vistos = ler("vistos.json", {})
-    for v in fontes.coletar():
-        vistos = ler("vistos.json", {})
-        recentes = [c.get("assunto", "") for c in fila if c.get("assunto")]
-        try:
-            fila.extend(escolher.escolher(v, recentes))
-            vistos[v["id"]]["status"] = "escolhido"
-        except Exception as e:
-            log(f"[escolher] {v['id']} falhou: {e}")
-            vistos[v["id"]]["status"] = "aguardando"
-        gravar("vistos.json", vistos); gravar("fila.json", fila)
     # o que vale a pena baixar agora: melhores notas entre os momentos novos e ainda frescos
     limite = agora() - timedelta(hours=CFG["idade_max_h"] + 12)
     falta = faltam_hoje(fila)

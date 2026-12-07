@@ -10,7 +10,7 @@ PROIBIDAS = re.compile(r"\b(porra|caralh\w*|merda|put[ao]s?|fdp|foda\w*|vagabund
 SUBSTANCIAS = re.compile(r"\b(anabolizant\w+|esteroid\w+|ester[oó]id\w+|bomba(s|do|da)?|ciclo(s)?|testosterona|durateston|deca|trembolona|oxandrolona|stanozolol|dianabol|hemogenin|boldenona|primobolan|masteron|clembuterol|sarms?|gh|insulina|ozempic|mounjaro|sibutramina|diur[eé]tic\w+)\b", re.I)
 
 SISTEMA = """Você é o revisor final de um canal independente de cortes do mundo maromba (musculação e fitness). Recebe a TRANSCRIÇÃO de um trecho (fala real,
-legenda automática, sem pontuação) e os TEXTOS que o canal escreveu para publicar o corte. Seu trabalho é proteger o canal
+transcrição automática) e os TEXTOS que o canal escreveu para publicar o corte. Seu trabalho é proteger o canal
 de erro factual, difamação, perda de anúncios e violação das regras do YouTube sobre saúde e drogas.
 
 Reprove (aprovado=false) se algum texto:

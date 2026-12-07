@@ -1,4 +1,5 @@
-"""Acha vídeos novos nos canais de origem (RSS público) e pega dados + legenda automática de cada um (yt-dlp).
+"""Acha vídeos novos nos canais de origem (RSS público) e baixa o áudio de cada um (yt-dlp) para transcrever na nuvem.
+A legenda automática do YouTube devolve 429 mesmo no PC (testado em 2026-12-07), por isso a transcrição é nossa.
 
 Roda no PC (executor próprio do GitHub): a partir dos servidores do GitHub o YouTube recusa o yt-dlp.
 """
@@ -9,7 +10,7 @@ from pathlib import Path
 import requests
 import shutil
 JS = ["--js-runtimes", "node"] if shutil.which("node") else []
-from comum import CFG, WORK, agora, de_iso, iso, ler, gravar, log, sh
+from comum import CFG, WORK, BAIXADOS, agora, de_iso, iso, ler, gravar, log, sh, ffmpeg_bin
 
 RSS = "https://www.youtube.com/feeds/videos.xml?channel_id="
 
@@ -44,26 +45,36 @@ def palavras_json3(path: Path) -> list[dict]:
 
 
 def detalhes(vid: str) -> dict | None:
-    """Dados do vídeo + legenda automática em português. None = ainda não dá (ao vivo, sem legenda, erro)."""
+    """Dados do vídeo (sem baixar nada). None = ainda não dá (ao vivo marcado, erro)."""
     base = WORK / f"src_{vid}"
     for f in WORK.glob(f"src_{vid}*"):
         f.unlink()
-    r = sh([sys.executable, "-m", "yt_dlp", *JS, "--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", "pt.*",
-            "--sub-format", "json3", "--write-info-json", "--no-warnings", "-o", str(base),
+    r = sh([sys.executable, "-m", "yt_dlp", *JS, "--skip-download", "--write-info-json", "--no-warnings", "-o", str(base),
             f"https://www.youtube.com/watch?v={vid}"], timeout=300, check=False)
     info = Path(str(base) + ".info.json")
-    if r.returncode != 0 or not info.exists():
+    if not info.exists():
         log(f"[fontes] {vid}: yt-dlp não leu ({(r.stderr or '')[-200:].strip()})")
         return None
     j = json.loads(info.read_text(encoding="utf-8"))
-    subs = sorted(WORK.glob(f"src_{vid}*.json3"), key=lambda p: ("orig" not in p.name, len(p.name)))
-    palavras = palavras_json3(subs[0]) if subs else []
     return {"duracao": j.get("duration") or 0, "ao_vivo": j.get("live_status") in ("is_live", "is_upcoming", "post_live"),
-            "titulo": j.get("title") or "", "w": j.get("width") or 0, "h": j.get("height") or 0, "palavras": palavras}
+            "titulo": j.get("title") or "", "w": j.get("width") or 0, "h": j.get("height") or 0}
 
 
-def coletar() -> list[dict]:
-    """Devolve os vídeos novos prontos para escolher momentos; atualiza data/vistos.json."""
+def baixar_audio(vid: str) -> bool:
+    """Áudio mais leve do vídeo inteiro, para a transcrição com tempo por palavra (feita na nuvem)."""
+    out = BAIXADOS / f"audio_{vid}.m4a"
+    r = sh([sys.executable, "-m", "yt_dlp", *JS, "-f", "wa[ext=m4a]/wa/ba", "--no-warnings", "--no-part", "--ffmpeg-location", ffmpeg_bin(),
+            "-o", str(out), f"https://www.youtube.com/watch?v={vid}"], timeout=1800, check=False)
+    if r.returncode != 0 or not out.exists() or out.stat().st_size < 100_000:
+        for f in BAIXADOS.glob(f"audio_{vid}*"):
+            f.unlink()
+        log(f"[fontes] {vid}: áudio não baixou ({(r.stderr or '')[-200:].strip()})")
+        return False
+    return True
+
+
+def coletar() -> None:
+    """Acha vídeos novos e baixa o áudio de cada um; atualiza data/vistos.json (status "audio")."""
     vistos = ler("vistos.json", {})
     limite = agora() - timedelta(hours=CFG["idade_max_h"])
     candidatos = []
@@ -78,25 +89,38 @@ def coletar() -> list[dict]:
             if de_iso(it["publicado"]) < limite or st in ("escolhido", "pulado"):
                 continue
             candidatos.append({**it, "fonte": f})
-    candidatos.sort(key=lambda x: (-x["fonte"].get("peso", 1), x["publicado"]), reverse=False)
+    # mais novos primeiro, alternando os canais de origem para não gastar a rodada num canal só
     candidatos.sort(key=lambda x: x["publicado"], reverse=True)
-    prontos = []
-    for it in candidatos[: CFG["videos_por_rodada"] * 2]:
-        if len(prontos) >= CFG["videos_por_rodada"]:
+    por_fonte: dict = {}
+    for c in candidatos:
+        por_fonte.setdefault(c["fonte"]["id"], []).append(c)
+    ordem = []
+    while any(por_fonte.values()):
+        for k in list(por_fonte):
+            if por_fonte[k]:
+                ordem.append(por_fonte[k].pop(0))
+    prontos, segundos = 0, 0
+    for it in ordem[: CFG["videos_por_rodada"] * 3]:
+        if prontos >= CFG["videos_por_rodada"] or segundos >= CFG["audio_max_s_rodada"]:
             break
         v = vistos.setdefault(it["id"], {"visto_em": iso(agora())})
-        v.update(titulo=it["titulo"], fonte=it["fonte"]["nome"], publicado=it["publicado"])
+        v.update(titulo=it["titulo"], fonte=it["fonte"]["nome"], fonte_id=it["fonte"]["id"], publicado=it["publicado"])
         d = detalhes(it["id"])
-        if d is None:
-            v["status"] = "aguardando"
+        if d is None or d["ao_vivo"]:
+            v["status"] = "aguardando"; v["motivo"] = "ao vivo ou ainda não disponível"
             continue
         if d["duracao"] < CFG["duracao_min_fonte_s"] or (d["h"] > d["w"] > 0):
             v["status"] = "pulado"; v["motivo"] = "curto ou vertical (não se recorta Short dos outros)"
             continue
-        if d["ao_vivo"] or len(d["palavras"]) < 200:
-            v["status"] = "aguardando"; v["motivo"] = "ao vivo ou legenda automática ainda não saiu"
+        if d["duracao"] > CFG["duracao_max_fonte_s"]:
+            v["status"] = "pulado"; v["motivo"] = "longo demais para transcrever"
             continue
-        prontos.append({**it, **d})
-        log(f"[fontes] novo: {it['fonte']['nome']} | {it['titulo'][:70]} | {d['duracao']}s | {len(d['palavras'])} palavras")
+        if baixar_audio(it["id"]):
+            v.update(status="audio", duracao=d["duracao"], titulo=d["titulo"] or it["titulo"])
+            prontos += 1; segundos += d["duracao"]
+            log(f"[fontes] novo: {it['fonte']['nome']} | {it['titulo'][:70]} | {d['duracao']} s")
+        else:
+            v["status"] = "aguardando"
+        gravar("vistos.json", vistos)
     gravar("vistos.json", vistos)
-    return prontos
+    log(f"[fontes] fim: {prontos} vídeos novos com áudio para transcrever")
