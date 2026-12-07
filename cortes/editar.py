@@ -129,26 +129,38 @@ def _f(nome: str, tam: int):
 
 
 def sobreposicao(c: dict, out: Path) -> None:
-    """PNG transparente fixo: faixa de contexto no topo + crédito da fonte."""
+    """PNG transparente fixo: faixa de contexto no topo, crédito da fonte e a marca-d'água do canal no canto superior direito."""
     curto = c["tipo"] == "short"
     W, H = (CFG["short"]["w"], CFG["short"]["h"]) if curto else (CFG["longo"]["w"], CFG["longo"]["h"])
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    lado, mg = (150, 34) if curto else (128, 34)
+    try:
+        import marca
+        lg = marca.logo(lado)
+    except Exception:
+        lg = None
+    if lg is not None:
+        im.alpha_composite(lg, (W - lado - mg, 150 if curto else mg))
     txt = (c.get("contexto") or "").upper()
+    base = 150 if curto else 44
     if txt:
         tam = 58 if curto else 44
+        larg_max = (W - 2 * (lado + mg + 30)) if curto else W * 0.6        # no Short a faixa fica entre as margens, sem encostar na marca
         f = _f("Montserrat-Black.ttf", tam)
-        while f.getlength(txt) > W * (0.86 if curto else 0.6) and tam > 26:
+        px, py = 34, 20
+        while f.getlength(txt) + 2 * px > larg_max and tam > 26:
             tam -= 2; f = _f("Montserrat-Black.ttf", tam)
-        tw = f.getlength(txt); px, py = 34, 20
+        tw = f.getlength(txt)
         x0 = (W - tw) / 2 - px if curto else 48
-        y0 = 150 if curto else 44
+        y0 = (150 + (lado - (tam + 2 * py + 6)) // 2) if curto else 44
         d.rounded_rectangle((x0, y0, x0 + tw + 2 * px, y0 + tam + 2 * py + 6), 22, fill=(0, 0, 0, 215))
         d.rounded_rectangle((x0, y0, x0 + 14, y0 + tam + 2 * py + 6), 7, fill=(255, 230, 0, 255))
         d.text((x0 + px + 6, y0 + py - 4), txt, font=f, fill=(255, 255, 255, 255))
+        base = y0 + tam + 2 * py + 6
     cred = f"Fonte: {c['fonte']}  •  vídeo completo na descrição"
     f2 = _f("Montserrat-ExtraBold.ttf", 30 if curto else 26)
     tw = f2.getlength(cred)
-    pos = ((W - tw) / 2, H - 96) if curto else (W - tw - 40, 40)
+    pos = ((W - tw) / 2, H - 96) if curto else (52, base + 14)             # no longo, logo abaixo da faixa (o canto direito é da marca)
     d.text(pos, cred, font=f2, fill=(255, 255, 255, 215), stroke_width=4, stroke_fill=(0, 0, 0, 230))
     im.save(out)
 

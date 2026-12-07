@@ -53,7 +53,10 @@ def produzir() -> None:
                 log(f"[produzir] {c['clip']} pronto (ensaio, não postado): {c['titulo']}")
             else:
                 quando = publicar.proximo_horario(c["tipo"], postados)
-                r = publicar.enviar(Path(info["video"]), Path(info["capa"]), c, quando)
+                capa_boa = not str(c.get("capa_revisao", "")).startswith("REPROVADA")
+                if not capa_boa:                               # capa com defeito não sobe: o YouTube usa um quadro do vídeo
+                    alerta(f"capa de {c['clip']} reprovada na revisão visual: {c['capa_revisao'][:160]}")
+                r = publicar.enviar(Path(info["video"]), Path(info["capa"]) if capa_boa else None, c, quando)
                 c.update(status="postado", youtube_id=r["id"], publica_em=iso(quando), capa_ok=r["capa"])
                 postados.append({"clip": c["clip"], "tipo": c["tipo"], "youtube_id": r["id"], "publica_em": iso(quando), "titulo": c["titulo"],
                                  "fonte": c["fonte"], "video": c["video"], "assunto": c.get("assunto", ""), "capa_ok": r["capa"]})

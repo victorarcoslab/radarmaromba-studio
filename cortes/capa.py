@@ -291,32 +291,61 @@ def _legenda(img: Image.Image, texto: str, cx: int, y: int, tam: int, larg_max: 
     d.text((cx - f.getlength(texto) / 2, y), texto, font=f, fill=(255, 255, 255), stroke_width=max(4, tam // 7), stroke_fill=(0, 0, 0))
 
 
-def capa_longo(video: str, m: dict, out: str, ini: float, fim: float) -> str:
+def _monta_longo(main: dict, sec: dict | None, m: dict) -> Image.Image:
     W, H = 1280, 720
-    main, sec = escolher_quadros(video, ini, fim, ini + m.get("capa_tempo", 0), m)
     if sec is not None:
-        img = recorte(main, W, H, 0.72, 0.36, 0.56)
-        iw, ih = 470, 300
+        img = recorte(main, W, H, 0.72, 0.34, 0.56)
+        iw, ih = 470, 290
         box = recorte(sec, iw, ih, 0.5, 0.45, 0.6)
         mask = Image.new("L", (iw, ih), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, iw, ih), 22, fill=255)
-        x0, y0 = 26, 62
+        x0, y0 = 26, 70
         sombra = Image.new("RGBA", (iw + 60, ih + 60), (0, 0, 0, 0))
         ImageDraw.Draw(sombra).rounded_rectangle((30, 34, iw + 30, ih + 34), 26, fill=(0, 0, 0, 170))
         sombra = sombra.filter(ImageFilter.GaussianBlur(12))
         img.paste(sombra, (x0 - 30, y0 - 30), sombra)
         ImageDraw.Draw(img).rounded_rectangle((x0 - 6, y0 - 6, x0 + iw + 6, y0 + ih + 6), 26, fill=(255, 255, 255))
         img.paste(box, (x0, y0), mask)
-        _legenda(img, m.get("capa_legenda", ""), x0 + iw // 2, 4, 48, iw + 60)
-        seta(img, (x0 + iw - 40, y0 + 70), (x0 + iw + 150, y0 + 120), curva=-0.45, esp=18)
+        _legenda(img, m.get("capa_legenda", ""), x0 + iw // 2, 6, 48, iw + 60)
+        seta(img, (x0 + iw + 8, y0 + 60), (x0 + iw + 190, y0 + 150), curva=-0.42, esp=24)
     else:
         # só quem fala: rosto bem grande à direita, fala curta no topo esquerdo com a seta apontando para o rosto
-        img = recorte(main, W, H, 0.66, 0.37, 0.62)
+        img = recorte(main, W, H, 0.66, 0.35, 0.62)
         if m.get("capa_legenda"):
-            _legenda(img, m["capa_legenda"], 300, 44, 50, 540)
-            seta(img, (330, 130), (520, 235), curva=0.35, esp=18)
+            _legenda(img, m["capa_legenda"], 300, 44, 52, 560)
+            seta(img, (300, 130), (500, 250), curva=0.38, esp=24)
     _degrade(img, int(H * 0.42))
     linhas_texto(img, m["capa_linhas"], W - 40, H - 4, 178)
-    img.save(out, quality=92)
+    return img
+
+
+def revisao_visual(arquivo: str, m: dict) -> tuple[bool, str]:
+    """O Gemini olha a capa PRONTA como um espectador e reprova defeito visual. Sem Gemini, passa."""
+    try:
+        from llm import ask_json
+        texto = " ".join(s["t"] for l in m.get("capa_linhas", []) for s in l)
+        r = ask_json("Você é diretor de arte de thumbnails de YouTube (cortes de musculação e fitness). Avalie a imagem pronta com rigor. Responda só JSON.",
+                     f"A capa deveria ter: o rosto de {m.get('fonte', 'quem fala')} grande e nítido; o texto enorme \"{texto}\" inteiro e legível na parte de baixo; "
+                     f"a frase pequena \"{m.get('capa_legenda', '')}\" inteira no topo; uma seta vermelha; e, às vezes, um quadro menor com outra imagem do vídeo.\n"
+                     "Reprove (ok=false) se: algum texto está cortado na borda ou ilegível; o texto grande cobre os olhos de quem fala; o rosto principal está "
+                     "pequeno, cortado, borrado, de olhos fechados ou não aparece; há área grande vazia/lisa/cinza sem conteúdo; o quadro menor é ilegível, "
+                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou está por cima do rosto; a imagem parece montagem quebrada.\n"
+                     'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1)
+        return (r.get("ok") is not False), ("quadro" if r.get("quadro_menor_ruim") else "") + " " + str(r.get("defeitos", ""))[:160]
+    except Exception as e:
+        return True, f"revisão visual indisponível ({str(e)[:80]})"
+
+
+def capa_longo(video: str, m: dict, out: str, ini: float, fim: float) -> str:
+    main, sec = escolher_quadros(video, ini, fim, ini + m.get("capa_tempo", 0), m)
+    _monta_longo(main, sec, m).save(out, quality=92)
+    ok, motivo = revisao_visual(out, m)
+    if not ok and sec is not None:                         # 2a tentativa: layout simples, só o rosto grande de quem fala
+        print(f"[capa] revisão visual reprovou ({motivo.strip()}); refaz sem o quadro menor", flush=True)
+        _monta_longo(main, None, m).save(out, quality=92)
+        ok, motivo = revisao_visual(out, m)
+    m["capa_revisao"] = ("ok" if ok else "REPROVADA: " + motivo.strip())
+    if not ok:
+        print(f"[capa] revisão visual reprovou a capa final ({motivo.strip()})", flush=True)
     return out
 
 
