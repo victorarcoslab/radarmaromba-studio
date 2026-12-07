@@ -1,7 +1,9 @@
 """Rodada do canal de cortes.
 
-    python cortes/run.py coletar    # no PC: vídeos novos -> momentos (Gemini) -> baixa os trechos
-    python cortes/run.py produzir   # na nuvem: edita, faz capa, revisa, posta agendado
+    python cortes/run.py descobrir  # no PC: vídeos novos (RSS) -> baixa só o áudio
+    python cortes/run.py escolher   # na nuvem: transcreve (whisper) -> o Gemini escolhe os momentos
+    python cortes/run.py baixar     # no PC: baixa só os trechos escolhidos
+    python cortes/run.py produzir   # na nuvem: revisa, edita, faz capa, posta agendado
 """
 from __future__ import annotations
 import json, os, shutil, sys, traceback
@@ -11,7 +13,7 @@ from comum import BAIXADOS, DATA, HERE, WORK, sh, agora, de_iso, iso, ler, grava
 
 
 def produzir() -> None:
-    import editar, revisar, publicar
+    import editar, revisar, publicar, capa
     fila = ler("fila.json", [])
     postados = ler("postados.json", [])
     saida = DATA / "amostras"; saida.mkdir(exist_ok=True)
@@ -25,9 +27,15 @@ def produzir() -> None:
             c["tentativas"] = c.get("tentativas", 0) + 1
             continue
         try:
-            ok, motivo = revisar.revisar(c)
-            if not ok:
-                c.update(status="reprovado", motivo=motivo); gravar("fila.json", fila); continue
+            if not c.get("revisado"):                            # o revisor normalmente já passou na etapa escolher
+                ok, motivo = revisar.revisar(c)
+                if not ok:
+                    c.update(status="reprovado", motivo=motivo); gravar("fila.json", fila); continue
+            veiculo = capa.de_terceiros(str(src))
+            if veiculo:
+                c.update(status="reprovado", motivo=f"imagem de terceiros: {veiculo}")
+                log(f"[produzir] {c['clip']}: REPROVADO, programa de {veiculo} (o canal só corta material próprio deles)")
+                gravar("fila.json", fila); continue
             info = editar.editar(c, src)
             lim = 178 if c["tipo"] == "short" else 15 * 60
             if info["duracao"] > lim or info["duracao"] < 20:
@@ -45,7 +53,10 @@ def produzir() -> None:
                 log(f"[produzir] {c['clip']} pronto (ensaio, não postado): {c['titulo']}")
             else:
                 quando = publicar.proximo_horario(c["tipo"], postados)
-                r = publicar.enviar(Path(info["video"]), Path(info["capa"]), c, quando)
+                capa_boa = not str(c.get("capa_revisao", "")).startswith("REPROVADA")
+                if not capa_boa:                               # capa com defeito não sobe: o YouTube usa um quadro do vídeo
+                    alerta(f"capa de {c['clip']} reprovada na revisão visual: {c['capa_revisao'][:160]}")
+                r = publicar.enviar(Path(info["video"]), Path(info["capa"]) if capa_boa else None, c, quando)
                 c.update(status="postado", youtube_id=r["id"], publica_em=iso(quando), capa_ok=r["capa"])
                 postados.append({"clip": c["clip"], "tipo": c["tipo"], "youtube_id": r["id"], "publica_em": iso(quando), "titulo": c["titulo"],
                                  "fonte": c["fonte"], "video": c["video"], "assunto": c.get("assunto", ""), "capa_ok": r["capa"]})
@@ -72,11 +83,46 @@ def produzir() -> None:
     log(f"[produzir] fim: {feitos} vídeos nesta rodada")
 
 
+def escolher_etapa() -> None:
+    import escolher, transcrever
+    fila = ler("fila.json", [])
+    vistos = ler("vistos.json", {})
+    from comum import CFG
+    fontes = {f["id"]: f for f in CFG["fontes"]}
+    for vid, v in vistos.items():
+        if v.get("status") != "audio":
+            continue
+        audio = BAIXADOS / f"audio_{vid}.m4a"
+        if not audio.exists():
+            v["status"] = "aguardando"; continue
+        try:
+            palavras = transcrever.transcrever(audio)
+            video = {"id": vid, "titulo": v.get("titulo", ""), "duracao": v.get("duracao", 0), "publicado": v["publicado"],
+                     "fonte": fontes.get(v.get("fonte_id"), {"nome": v.get("fonte", ""), "arroba": ""}), "palavras": palavras}
+            if len(palavras) < 200:
+                v.update(status="pulado", motivo="quase sem fala")
+            else:
+                fila.extend(escolher.escolher(video, [c.get("assunto", "") for c in fila if c.get("assunto")]))
+                v["status"] = "escolhido"
+        except Exception as e:
+            traceback.print_exc()
+            v["tentativas"] = v.get("tentativas", 0) + 1
+            v["status"] = "aguardando" if v["tentativas"] < 3 else "pulado"
+            log(f"[escolher] {vid} falhou: {str(e)[:200]}")
+        audio.unlink(missing_ok=True)
+        gravar("vistos.json", vistos); gravar("fila.json", fila)
+    log(f"[escolher] fim: {sum(1 for c in fila if c['status'] == 'novo')} momentos novos na fila")
+
+
 if __name__ == "__main__":
     etapa = sys.argv[1]
-    if etapa == "coletar":
+    if etapa == "descobrir":
+        import fontes; fontes.coletar()
+    elif etapa == "escolher":
+        escolher_etapa()
+    elif etapa == "baixar":
         import baixar; baixar.main()
     elif etapa == "produzir":
         produzir()
     else:
-        sys.exit("uso: run.py coletar|produzir")
+        sys.exit("uso: run.py descobrir|escolher|baixar|produzir")

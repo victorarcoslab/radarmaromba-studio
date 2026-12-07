@@ -106,11 +106,25 @@
     "h": 1080
   },
   "idade_max_h": 40,
-  "videos_por_rodada": 8,
+  "videos_por_rodada": 5,
+  "audio_max_s_rodada": 14400,
+  "duracao_max_fonte_s": 12600,
   "duracao_min_fonte_s": 240,
   "altura_download": 1080,
   "voz": "pm_alex",
   "voz_reserva": "pt-BR-AntonioNeural",
   "nota_minima": 6,
-  "tiktok": false
+  "tiktok": false,
+  "playlists": {
+    "Renato Cariani": "PLWgwk4f7lV_U",
+    "Toguro": "PLPHqix90APPY",
+    "Mansão Maromba": "PLYHfiM6wzQqY",
+    "Leo Stronda": "PLB6JBEh7ET78",
+    "Rodrigo Góes": "PLQV1Zd2wFWPg",
+    "Fabio Giga": "PLPQkV_I7yntA",
+    "Laércio Refundini": "PLB1fyfgMAqYw",
+    "Gorgonoid": "PLRijVP1_rYtM",
+    "Paulo Muzy": "PLbO_pcqDyjWg",
+    "Shorts": "PLfsyxEcR4fng"
+  }
 }

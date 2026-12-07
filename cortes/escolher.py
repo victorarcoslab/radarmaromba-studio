@@ -27,20 +27,22 @@ REGRAS QUE NÃO PODEM SER QUEBRADAS
    mudar de assunto. Nunca termine em frase pela metade nem em gancho para o assunto seguinte.
 6. Use só tempos que existem na transcrição. inicio e fim em segundos.
 7. Nada de assuntos repetidos entre os momentos do mesmo vídeo.
-8. SAÚDE (regra do YouTube para conteúdo médico e de drogas). NUNCA escolha trecho que ensina, recomenda ou incentiva o
+8. CONTEÚDO DE TERCEIROS. Se o vídeo é a gravação de um programa de emissora de TV/rádio, portal ou podcast que NÃO pertence
+   a quem fala (ex.: entrevista na Jovem Pan, CNN, Band, Globo, Record, SBT, Flow, Podpah ou podcast de outro canal), preencha "terceiros" com o nome do veículo e devolva shorts e longos vazios: o canal só corta material próprio deles.
+9. SAÚDE (regra do YouTube para conteúdo médico e de drogas). NUNCA escolha trecho que ensina, recomenda ou incentiva o
    uso de anabolizantes, hormônios, SARMs, GH, insulina, diuréticos, remédios para emagrecer, estimulantes ou qualquer
    substância controlada: nada de dose, ciclo, marca, onde comprar, "vale a pena", "todo mundo usa". Também não escolha
    promessa de cura, dieta extrema, jejum prolongado, desidratação para "secar", nem conselho de largar tratamento
    médico. Trecho que só RELATA ou ALERTA sobre riscos e efeitos colaterais pode entrar, desde que título, gancho e
    capa tratem como alerta, sem glamour. Prefira: treino, técnica de exercício, rotina, dieta comum, disciplina,
    mentalidade, bastidores, histórias, competições, opiniões e resenha entre eles.
-9. Título e capa não prometem resultado ("perca 10 kg", "cresça em 30 dias") nem dão diagnóstico. Sem humilhar o corpo
+10. Título e capa não prometem resultado ("perca 10 kg", "cresça em 30 dias") nem dão diagnóstico. Sem humilhar o corpo
    de ninguém.
 
 O QUE ENTREGAR (JSON)
-{{"mapa": [{{"assunto": "...", "inicio": 0, "fim": 0}}, ...], "shorts": [MOMENTO...], "longos": [MOMENTO...]}}
+{{"terceiros": "" (ou o nome do veículo), "mapa": [{{"assunto": "...", "inicio": 0, "fim": 0}}, ...], "shorts": [MOMENTO...], "longos": [MOMENTO...]}}
 - shorts: até {n_short} momentos de {smin} a {smax} segundos, os mais fortes (frase de impacto, virada, dado surpreendente).
-- longos: até {n_longo} momento de {lmin} a {lmax} segundos (um bloco inteiro sobre um assunto só). Se o vídeo não tiver um
+- longos: até {n_longo} momentos de {lmin} a {lmax} segundos (um bloco inteiro sobre um assunto só). Se o vídeo não tiver um
   bloco assim, devolva lista vazia.
 MOMENTO = {{
  "inicio": 123.4, "fim": 178.9,
@@ -117,7 +119,8 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
     if preciso:
         a = max(0.0, ts[i0] - 0.2)
         prox = ts[i1 + 1] if i1 + 1 < len(ts) else dur
-        b = min(dur, min(prox - 0.05, ts[i1] + 1.0))
+        fim_pal = palavras[i1].get("f") or ts[i1] + 0.6
+        b = min(dur, max(fim_pal + 0.12, min(prox - 0.05, fim_pal + 0.45)))
     else:
         a, b = max(0.0, pausa_perto(a, True)), min(dur, pausa_perto(b, False))
     d = b - a
@@ -143,34 +146,102 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
             "abre_como": str(m.get("abre_como", "")).strip(), "fecha_como": str(m.get("fecha_como", "")).strip()}
 
 
+AFINAR = """Você é o editor que marca o ponto EXATO de corte de um vídeo de musculação e fitness. Recebe duas janelas da transcrição com as
+palavras numeradas (número:palavra): uma em volta do INÍCIO atual do corte e outra em volta do FIM atual.
+Escolha:
+- "inicio": o número da PRIMEIRA palavra do corte. Tem que ser a primeira palavra de uma frase em que a pessoa ENTRA no assunto,
+  entendível por quem não ouviu nada antes. Nunca no meio de frase; nunca numa resposta sem a pergunta; nunca começando com
+  "e", "mas", "então", "aí", "por isso", "porque", "agora" pendurados no que veio antes; nunca com pronome sem referente
+  ("ele", "isso", "essas pessoas") cujo sentido está no que veio antes.
+- "fim": o número da ÚLTIMA palavra do corte. Tem que ser a última palavra de uma frase que FECHA a ideia (conclusão, frase de
+  efeito, resposta completa). Nunca em frase pela metade, nunca em "então,", "mas", "e" soltos, nunca no começo do assunto seguinte.
+  Se o raciocínio continua depois do fim atual, avance até a frase em que ele realmente se fecha.
+Mude o mínimo necessário: se o ponto atual já está certo, repita o número atual. Se dentro das janelas não existe um começo
+limpo ou um fim limpo, responda ok=false.
+JSON: {"inicio": n, "fim": n, "ok": true|false, "motivo": "curto"}"""
+
+
+def _tempos(palavras: list[dict], i0: int, i1: int, dur: float) -> tuple[float, float]:
+    ts = [p["t"] for p in palavras]
+    a = max(0.0, ts[i0] - 0.2)
+    prox = ts[i1 + 1] if i1 + 1 < len(ts) else dur
+    fim_pal = palavras[i1].get("f") or ts[i1] + 0.6
+    return round(a, 2), round(min(dur, max(fim_pal + 0.12, min(prox - 0.05, fim_pal + 0.45))), 2)
+
+
+def afinar(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None:
+    """Segunda passada só nas bordas: o Gemini vê as palavras numeradas em volta do início e do fim e crava a palavra exata.
+    Devolve o momento ajustado, ou None se não existe corte limpo (ou se o tamanho sai do limite)."""
+    ts = [p["t"] for p in palavras]
+    i0 = next((i for i, t in enumerate(ts) if t >= m["inicio"]), None)
+    i1 = max((i for i, t in enumerate(ts) if t <= m["fim"]), default=None)
+    if i0 is None or i1 is None or i1 <= i0:
+        return None
+    ja, jb = max(0, i0 - 90), min(len(ts) - 1, i0 + 60)
+    ka, kb = max(0, i1 - 60), min(len(ts) - 1, i1 + 150)
+    num = lambda x, y: " ".join(f"{i}:{palavras[i]['w']}" for i in range(x, y + 1))
+    user = (f"ASSUNTO DO CORTE: {m.get('assunto', '')}. {m.get('abre_como', '')} {m.get('fecha_como', '')}\n"
+            f"INÍCIO ATUAL: palavra {i0}. FIM ATUAL: palavra {i1}. Tamanho permitido do corte: {lim['min_s']} a {lim['max_s']} segundos "
+            f"(hoje tem {m['fim'] - m['inicio']:.0f} s; cada 10 palavras valem uns 4 s).\n\n"
+            f"JANELA DO INÍCIO:\n{num(ja, jb)}\n\nJANELA DO FIM:\n{num(ka, kb)}")
+    try:
+        r = ask_json(AFINAR, user, temperature=0.1)
+        if r.get("ok") is False:
+            log(f"[afinar] sem corte limpo: {str(r.get('motivo', ''))[:120]}")
+            return None
+        n0, n1 = int(r["inicio"]), int(r["fim"])
+    except Exception as e:
+        log(f"[afinar] indisponível ({str(e)[:100]}); mantém o corte")
+        return m
+    if not (ja <= n0 <= jb and ka <= n1 <= kb and n1 > n0):
+        return None
+    a, b = _tempos(palavras, n0, n1, dur)
+    if b - a < lim["min_s"] * 0.85 or b - a > lim["max_s"] * 1.1:
+        log(f"[afinar] corte limpo ficaria com {b - a:.0f} s, fora do limite")
+        return None
+    abs_capa = m["inicio"] + m.get("capa_tempo", 0)
+    return {**m, "inicio": a, "fim": b, "capa_tempo": round(min(max(abs_capa, a), b) - a, 2), "preciso": True, "afinado": [n0 - i0, n1 - i1]}
+
+
 def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
     """Devolve os momentos escolhidos (tipo short/longo) de um vídeo novo."""
     s, l = CFG["short"], CFG["longo"]
     sistema = SISTEMA.format(canal=CFG["canal"]["nome"], tema=CFG["canal"]["tema"], publico=CFG["canal"]["publico"], fontes=", ".join(f["nome"] for f in CFG["fontes"]),
-                             n_short=CFG["por_video"]["short"] + 1, n_longo=CFG["por_video"]["longo"],
+                             n_short=CFG["por_video"]["short"] + 1, n_longo=CFG["por_video"]["longo"] + 1,
                              smin=s["min_s"] + 4, smax=s["max_s"] - 6, lmin=l["min_s"] + 20, lmax=l["max_s"] - 30)
     user = (f"VÍDEO: {video['titulo']}\nCANAL: {video['fonte']['nome']}\nDURAÇÃO: {video['duracao']} s\n"
             f"ASSUNTOS QUE O NOSSO CANAL JÁ POSTOU NOS ÚLTIMOS DIAS (não repetir): {'; '.join(assuntos_recentes[-40:]) or 'nenhum'}\n\n"
-            "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; sem pontuação e com erros de nome):\n"
+            "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; pode ter erros de nome):\n"
             + transcricao(video["palavras"]))
     d = ask_json(sistema, user, temperature=0.6)
+    if str(d.get("terceiros") or "").strip():
+        log(f"[escolher] {video['id']}: pulado, programa de terceiros ({str(d['terceiros'])[:60]})")
+        return []
+    import revisar
     out = []
     for tipo, chave, lim in (("short", "shorts", s), ("longo", "longos", l)):
         bons = [x for x in (_ajusta(m, video["palavras"], lim, video["duracao"]) for m in (d.get(chave) or []) if isinstance(m, dict)) if x]
         bons.sort(key=lambda x: (-int(x["preciso"]), -x["nota"]))
         usados = []
         for m in bons:
-            if m["nota"] < CFG["nota_minima"] or any(m["inicio"] < u["fim"] and u["inicio"] < m["fim"] for u in usados):
-                continue
-            usados.append(m)
             if len(usados) >= CFG["por_video"][tipo]:
                 break
-        for i, m in enumerate(usados):
+            if m["nota"] < CFG["nota_minima"]:
+                continue
+            m = afinar(m, video["palavras"], lim, video["duracao"])         # crava a palavra exata do começo e do fim
+            if not m or any(m["inicio"] < u["fim"] and u["inicio"] < m["fim"] for u in usados + out):
+                continue
             pal = [{"t": round(p["t"] - m["inicio"], 2), "w": p["w"]} for p in video["palavras"] if m["inicio"] - 0.05 <= p["t"] <= m["fim"]]
             antes = " ".join(p["w"] for p in video["palavras"] if m["inicio"] - 25 <= p["t"] < m["inicio"] - 0.05)
             depois = " ".join(p["w"] for p in video["palavras"] if m["fim"] < p["t"] <= m["fim"] + 25)
-            out.append({**m, "tipo": tipo, "clip": f"{video['id']}_{tipo[0]}{i + 1}", "video": video["id"], "video_titulo": video["titulo"],
-                        "fonte": video["fonte"]["nome"], "fonte_arroba": video["fonte"].get("arroba", ""), "palavras": pal, "antes": antes, "depois": depois,
-                        "publicado": video["publicado"], "status": "novo"})
+            c = {**m, "tipo": tipo, "clip": f"{video['id']}_{tipo[0]}{len(usados) + 1}", "video": video["id"], "video_titulo": video["titulo"],
+                 "fonte": video["fonte"]["nome"], "fonte_arroba": video["fonte"].get("arroba", ""), "palavras": pal, "antes": antes, "depois": depois,
+                 "publicado": video["publicado"], "status": "novo"}
+            ok, _ = revisar.revisar(c)                                        # o revisor barra ANTES de gastar download no PC
+            if not ok:
+                continue
+            c["revisado"] = True
+            usados.append(c)
+        out.extend(usados)
     log(f"[escolher] {video['id']}: {sum(1 for o in out if o['tipo'] == 'short')} shorts, {sum(1 for o in out if o['tipo'] == 'longo')} longos")
     return out

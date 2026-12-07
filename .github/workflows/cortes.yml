@@ -45,7 +45,7 @@ jobs:
         if: steps.gate.outputs.skip != '1'
         with: {name: estado, path: cortes/data, include-hidden-files: true, retention-days: 1}
 
-  coletar:
+  descobrir:
     needs: preparar
     if: needs.preparar.outputs.skip != '1'
     runs-on: [self-hosted, cortes]      # PC do Victor (Windows): usa o python e o node já instalados nele
@@ -57,10 +57,66 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: estado, path: cortes/data}
       - run: python -m pip install -q -U --user "yt-dlp[default]" requests imageio-ffmpeg
-      - name: vídeos novos, momentos e download dos trechos
+      - name: vídeos novos e áudio para transcrever
+        run: python cortes/run.py descobrir
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: descoberta
+          path: |
+            cortes/data
+            cortes/baixados
+          include-hidden-files: true
+          retention-days: 1
+      - name: apaga do PC tudo o que foi baixado (os arquivos já seguiram para a nuvem)
+        if: always()
+        run: |
+          if exist cortes\baixados rmdir /s /q cortes\baixados
+          if exist cortes\data rmdir /s /q cortes\data
+          if exist cortes\work rmdir /s /q cortes\work
+
+  escolher:
+    needs: [preparar, descobrir]
+    if: needs.preparar.outputs.skip != '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: descoberta, path: cortes}
+      - name: segredos
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python cortes/run.py coletar
+          ENV_FILES: ${{ secrets.ENV_FILES }}
+        run: if [ -n "$ENV_FILES" ]; then echo "$ENV_FILES" | base64 -d | tar xz; fi
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: whisper-small-v1}
+      - run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null)
+          pip install -q faster-whisper requests numpy
+      - name: transcreve e escolhe os momentos
+        run: python cortes/run.py escolher
+      - name: guarda o estado
+        if: always()
+        run: if [ -f cortes/.env ]; then python cortes/state.py save; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: escolhidos, path: cortes/data, include-hidden-files: true, retention-days: 1}
+
+  baixar:
+    needs: [preparar, escolher]
+    if: needs.preparar.outputs.skip != '1'
+    runs-on: [self-hosted, cortes]      # PC do Victor (Windows): usa o python e o node já instalados nele
+    timeout-minutes: 120
+    defaults:
+      run: {shell: cmd}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: escolhidos, path: cortes/data}
+      - name: baixa só os trechos escolhidos
+        run: python cortes/run.py baixar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,18 +126,15 @@ jobs:
             cortes/baixados
           include-hidden-files: true
           retention-days: 1
-      - name: limpa o PC (apaga os vídeos baixados depois de enviados para a nuvem)
+      - name: apaga do PC tudo o que foi baixado (os arquivos já seguiram para a nuvem)
         if: always()
         run: |
           if exist cortes\baixados rmdir /s /q cortes\baixados
-          if exist cortes\work rmdir /s /q cortes\work
           if exist cortes\data rmdir /s /q cortes\data
-          if exist cortes\saida rmdir /s /q cortes\saida
-          del /s /q *.mp4 *.webm *.mkv *.m4a *.part *.ytdl 2>nul
-          exit /b 0
+          if exist cortes\work rmdir /s /q cortes\work
 
   produzir:
-    needs: [preparar, coletar]
+    needs: [preparar, baixar]
     if: needs.preparar.outputs.skip != '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 150

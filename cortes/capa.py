@@ -113,6 +113,33 @@ def escolher_quadros(video: str, ini: float, fim: float, alvo: float, m: dict | 
     return main, sec
 
 
+def de_terceiros(video: str) -> str:
+    """Nome do veículo se o trecho é a transmissão de uma emissora/portal/podcast de terceiros (marca na tela); senão ''."""
+    try:
+        cap = cv2.VideoCapture(video)
+        n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); qs = []
+        for f in (0.08, 0.35, 0.65, 0.92):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int(n * f)); ok, img = cap.read()
+            if ok:
+                qs.append(cv2.resize(img, (960, 540)))
+        cap.release()
+        if not qs:
+            return ""
+        folha = str(Path(video).with_suffix(".terceiros.jpg"))
+        cv2.imwrite(folha, np.vstack([np.hstack(qs[:2]), np.hstack(qs[2:4])]) if len(qs) == 4 else qs[0])
+        from llm import ask_json
+        r = ask_json("Você confere direitos de imagem para um canal de cortes. Responda só JSON.",
+                     "A imagem junta 4 quadros de um vídeo publicado no canal de um influenciador de musculação. Olhe as marcas na tela "
+                     "(logotipo, tarja, cenário). O vídeo é a transmissão de um programa de EMISSORA DE TV/RÁDIO, PORTAL DE NOTÍCIAS ou PODCAST de "
+                     "terceiros (Jovem Pan, CNN, Band, Globo, GloboNews, Record, SBT, RedeTV, Gazeta, UOL, Flow etc.)? Marca, estúdio ou podcast "
+                     "do próprio influenciador não conta. Vídeo de terceiro exibido só num canto/janela enquanto a pessoa comenta também não conta.\n"
+                     'JSON: {"terceiros": true|false, "veiculo": "nome ou vazio"}', images=[folha], temperature=0.1)
+        return (str(r.get("veiculo") or "emissora") if r.get("terceiros") is True else "")
+    except Exception as e:
+        print(f"[capa] conferência de terceiros indisponível ({str(e)[:100]})", flush=True)
+        return ""
+
+
 def _pil(bgr) -> Image.Image:
     return Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
 
@@ -140,9 +167,32 @@ def _fonte(path: str, size: int):
     return ImageFont.truetype(path, size)
 
 
+def _duas_linhas(linhas: list[list[dict]], larg_max: int, tam_max: int) -> list[list[dict]]:
+    """Texto ENORME sempre: uma linha comprida (que encolheria a letra) vira duas linhas equilibradas, mantendo as cores."""
+    if len(linhas) != 1:
+        return linhas
+    pal = [{"t": w, "cor": s.get("cor", "branco")} for s in linhas[0] for w in s["t"].split()]
+    f = _fonte(BLACK, tam_max)
+    if len(pal) < 2 or f.getlength(" ".join(p["t"] for p in pal)) <= larg_max * 0.92:
+        return linhas
+    larg = lambda ps: f.getlength(" ".join(p["t"] for p in ps))
+    k = min(range(1, len(pal)), key=lambda i: max(larg(pal[:i]), larg(pal[i:])))
+
+    def junta(ps):
+        out = []
+        for p in ps:
+            if out and out[-1]["cor"] == p["cor"]:
+                out[-1]["t"] += " " + p["t"]
+            else:
+                out.append(dict(p))
+        return out
+    return [junta(pal[:k]), junta(pal[k:])]
+
+
 def linhas_texto(img: Image.Image, linhas: list[list[dict]], larg_max: int, y_base: int, tam_max: int, entre: float = 1.02) -> int:
     """Desenha as linhas enormes (de baixo para cima a partir de y_base). Devolve o y do topo do bloco."""
     d = ImageDraw.Draw(img)
+    linhas = _duas_linhas(linhas, larg_max, tam_max)
     y = y_base
     for segs in reversed(linhas):
         texto = " ".join(s["t"] for s in segs)
@@ -176,27 +226,59 @@ def _degrade(img: Image.Image, y0: int, forca: int = 235) -> None:
 
 
 def seta(img: Image.Image, p0, p1, curva: float = 0.35, esp: int = 20) -> None:
-    """Seta vermelha curva de p0 até p1, com contorno branco."""
-    d = ImageDraw.Draw(img)
-    mx, my = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    """Seta vermelha curva de p0 até p1: corpo que engrossa da cauda até a ponta, ponta larga com farpas, contorno branco
+    e sombra. Desenhada em 4x e reduzida, para a borda sair lisa."""
+    S = 4
+    W, H = img.size
+    P0, P1 = (p0[0] * S, p0[1] * S), (p1[0] * S, p1[1] * S)
+    E = esp * S * 1.25                                    # espessura máxima do corpo
+    mx, my = (P0[0] + P1[0]) / 2, (P0[1] + P1[1]) / 2
+    dx, dy = P1[0] - P0[0], P1[1] - P0[1]
     c = (mx + dy * curva, my - dx * curva)
-    pts = [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1])
-           for t in [i / 30 for i in range(0, 27)]]
-    ang = math.atan2(p1[1] - pts[-1][1], p1[0] - pts[-1][0])
-    L = esp * 2.6
-
-    def ponta(e):
-        tip = (p1[0] + math.cos(ang) * e, p1[1] + math.sin(ang) * e)
-        b = (p1[0] - math.cos(ang) * L, p1[1] - math.sin(ang) * L)
-        l = (b[0] + math.cos(ang + math.pi / 2) * (L * 0.75 + e), b[1] + math.sin(ang + math.pi / 2) * (L * 0.75 + e))
-        r = (b[0] + math.cos(ang - math.pi / 2) * (L * 0.75 + e), b[1] + math.sin(ang - math.pi / 2) * (L * 0.75 + e))
-        return [tip, l, r]
-    for cor, e in (((255, 255, 255), 6), ((235, 20, 20), 0)):
-        d.line(pts, fill=cor, width=esp + 2 * e, joint="curve")
-        for p in (pts[0],):
-            d.ellipse((p[0] - esp / 2 - e, p[1] - esp / 2 - e, p[0] + esp / 2 + e, p[1] + esp / 2 + e), fill=cor)
-        d.polygon(ponta(e * 1.6), fill=cor)
+    bez = lambda t: ((1 - t) ** 2 * P0[0] + 2 * (1 - t) * t * c[0] + t * t * P1[0], (1 - t) ** 2 * P0[1] + 2 * (1 - t) * t * c[1] + t * t * P1[1])
+    comp = sum(math.dist(bez(i / 40), bez((i + 1) / 40)) for i in range(40))
+    Lc = min(E * 2.3, comp * 0.45)                         # comprimento da ponta
+    t_fim = max(0.3, 1 - Lc / comp)                        # o corpo acaba onde a ponta começa
+    N = 48
+    esq, dir_ = [], []
+    for i in range(N + 1):
+        t = t_fim * i / N
+        x, y = bez(t); x2, y2 = bez(min(1.0, t + 0.01))
+        ang = math.atan2(y2 - y, x2 - x)
+        w = E * (0.30 + 0.70 * (i / N) ** 0.8) / 2         # cauda fina, engrossa até a ponta
+        esq.append((x + math.cos(ang + math.pi / 2) * w, y + math.sin(ang + math.pi / 2) * w))
+        dir_.append((x + math.cos(ang - math.pi / 2) * w, y + math.sin(ang - math.pi / 2) * w))
+    bx, by = bez(t_fim)
+    ang = math.atan2(P1[1] - by, P1[0] - bx)
+    larg = E * 1.45                                        # meia largura da ponta
+    rec = Lc * 0.22                                        # farpas recuadas (ponta em "V")
+    fe = (bx - math.cos(ang) * rec + math.cos(ang + math.pi / 2) * larg, by - math.sin(ang) * rec + math.sin(ang + math.pi / 2) * larg)
+    fd = (bx - math.cos(ang) * rec + math.cos(ang - math.pi / 2) * larg, by - math.sin(ang) * rec + math.sin(ang - math.pi / 2) * larg)
+    poli = esq + [fe, P1, fd] + dir_[::-1]
+    mask = Image.new("L", (W * S, H * S), 0)
+    dm = ImageDraw.Draw(mask)
+    dm.polygon(poli, fill=255)
+    r0 = E * 0.15
+    dm.ellipse((P0[0] - r0, P0[1] - r0, P0[0] + r0, P0[1] + r0), fill=255)   # cauda arredondada
+    caixa = [int(max(0, min(q[0] for q in poli) - 30 * S)), int(max(0, min(q[1] for q in poli) - 30 * S)),
+             int(min(W * S, max(q[0] for q in poli) + 30 * S)), int(min(H * S, max(q[1] for q in poli) + 30 * S))]
+    caixa = [caixa[0] // S * S, caixa[1] // S * S, -(-caixa[2] // S) * S, -(-caixa[3] // S) * S]
+    m = mask.crop(caixa)
+    borda = m.filter(ImageFilter.MaxFilter(2 * int(esp * S * 0.16) + 1))          # contorno branco
+    sombra = borda.filter(ImageFilter.MaxFilter(2 * int(esp * S * 0.07) + 1)).filter(ImageFilter.GaussianBlur(esp * S * 0.22))
+    tam = ((caixa[2] - caixa[0]) // S, (caixa[3] - caixa[1]) // S)
+    red = lambda im: im.resize(tam, Image.LANCZOS)
+    x0, y0 = caixa[0] // S, caixa[1] // S
+    preto = Image.new("RGB", tam, (0, 0, 0))
+    img.paste(preto, (x0 + int(esp * 0.2), y0 + int(esp * 0.3)), red(sombra).point(lambda v: int(v * 0.75)))
+    img.paste(Image.new("RGB", tam, (255, 255, 255)), (x0, y0), red(borda))
+    # vermelho com leve degradê (mais claro em cima) para dar volume
+    grad = Image.new("RGB", tam)
+    gd = ImageDraw.Draw(grad)
+    for y in range(tam[1]):
+        k = y / max(1, tam[1] - 1)
+        gd.line([(0, y), (tam[0], y)], fill=(int(255 - 45 * k), int(48 - 36 * k), int(40 - 30 * k)))
+    img.paste(grad, (x0, y0), red(m))
 
 
 def _legenda(img: Image.Image, texto: str, cx: int, y: int, tam: int, larg_max: int) -> None:
@@ -209,32 +291,61 @@ def _legenda(img: Image.Image, texto: str, cx: int, y: int, tam: int, larg_max: 
     d.text((cx - f.getlength(texto) / 2, y), texto, font=f, fill=(255, 255, 255), stroke_width=max(4, tam // 7), stroke_fill=(0, 0, 0))
 
 
-def capa_longo(video: str, m: dict, out: str, ini: float, fim: float) -> str:
+def _monta_longo(main: dict, sec: dict | None, m: dict) -> Image.Image:
     W, H = 1280, 720
-    main, sec = escolher_quadros(video, ini, fim, ini + m.get("capa_tempo", 0), m)
     if sec is not None:
-        img = recorte(main, W, H, 0.72, 0.36, 0.56)
-        iw, ih = 470, 300
+        img = recorte(main, W, H, 0.72, 0.34, 0.56)
+        iw, ih = 470, 290
         box = recorte(sec, iw, ih, 0.5, 0.45, 0.6)
         mask = Image.new("L", (iw, ih), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, iw, ih), 22, fill=255)
-        x0, y0 = 26, 62
+        x0, y0 = 26, 70
         sombra = Image.new("RGBA", (iw + 60, ih + 60), (0, 0, 0, 0))
         ImageDraw.Draw(sombra).rounded_rectangle((30, 34, iw + 30, ih + 34), 26, fill=(0, 0, 0, 170))
         sombra = sombra.filter(ImageFilter.GaussianBlur(12))
         img.paste(sombra, (x0 - 30, y0 - 30), sombra)
         ImageDraw.Draw(img).rounded_rectangle((x0 - 6, y0 - 6, x0 + iw + 6, y0 + ih + 6), 26, fill=(255, 255, 255))
         img.paste(box, (x0, y0), mask)
-        _legenda(img, m.get("capa_legenda", ""), x0 + iw // 2, 8, 40, iw + 30)
-        seta(img, (x0 + iw - 40, y0 + 70), (x0 + iw + 150, y0 + 120), curva=-0.45, esp=18)
+        _legenda(img, m.get("capa_legenda", ""), x0 + iw // 2, 6, 48, iw + 60)
+        seta(img, (x0 + iw + 8, y0 + 60), (x0 + iw + 190, y0 + 150), curva=-0.42, esp=24)
     else:
         # só quem fala: rosto bem grande à direita, fala curta no topo esquerdo com a seta apontando para o rosto
-        img = recorte(main, W, H, 0.66, 0.37, 0.62)
+        img = recorte(main, W, H, 0.66, 0.35, 0.62)
         if m.get("capa_legenda"):
-            _legenda(img, m["capa_legenda"], 300, 44, 50, 540)
-            seta(img, (330, 130), (520, 235), curva=0.35, esp=18)
-    _degrade(img, int(H * 0.50))
-    linhas_texto(img, m["capa_linhas"], W - 50, H - 4, 150)
-    img.save(out, quality=92)
+            _legenda(img, m["capa_legenda"], 300, 44, 52, 560)
+            seta(img, (300, 130), (500, 250), curva=0.38, esp=24)
+    _degrade(img, int(H * 0.42))
+    linhas_texto(img, m["capa_linhas"], W - 40, H - 4, 178)
+    return img
+
+
+def revisao_visual(arquivo: str, m: dict) -> tuple[bool, str]:
+    """O Gemini olha a capa PRONTA como um espectador e reprova defeito visual. Sem Gemini, passa."""
+    try:
+        from llm import ask_json
+        texto = " ".join(s["t"] for l in m.get("capa_linhas", []) for s in l)
+        r = ask_json("Você é diretor de arte de thumbnails de YouTube (cortes de musculação e fitness). Avalie a imagem pronta com rigor. Responda só JSON.",
+                     f"A capa deveria ter: o rosto de {m.get('fonte', 'quem fala')} grande e nítido; o texto enorme \"{texto}\" inteiro e legível na parte de baixo; "
+                     f"a frase pequena \"{m.get('capa_legenda', '')}\" inteira no topo; uma seta vermelha; e, às vezes, um quadro menor com outra imagem do vídeo.\n"
+                     "Reprove (ok=false) se: algum texto está cortado na borda ou ilegível; o texto grande cobre os olhos de quem fala; o rosto principal está "
+                     "pequeno, cortado, borrado, de olhos fechados ou não aparece; há área grande vazia/lisa/cinza sem conteúdo; o quadro menor é ilegível, "
+                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou está por cima do rosto; a imagem parece montagem quebrada.\n"
+                     'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1)
+        return (r.get("ok") is not False), ("quadro" if r.get("quadro_menor_ruim") else "") + " " + str(r.get("defeitos", ""))[:160]
+    except Exception as e:
+        return True, f"revisão visual indisponível ({str(e)[:80]})"
+
+
+def capa_longo(video: str, m: dict, out: str, ini: float, fim: float) -> str:
+    main, sec = escolher_quadros(video, ini, fim, ini + m.get("capa_tempo", 0), m)
+    _monta_longo(main, sec, m).save(out, quality=92)
+    ok, motivo = revisao_visual(out, m)
+    if not ok and sec is not None:                         # 2a tentativa: layout simples, só o rosto grande de quem fala
+        print(f"[capa] revisão visual reprovou ({motivo.strip()}); refaz sem o quadro menor", flush=True)
+        _monta_longo(main, None, m).save(out, quality=92)
+        ok, motivo = revisao_visual(out, m)
+    m["capa_revisao"] = ("ok" if ok else "REPROVADA: " + motivo.strip())
+    if not ok:
+        print(f"[capa] revisão visual reprovou a capa final ({motivo.strip()})", flush=True)
     return out
 
 
