@@ -105,7 +105,7 @@
     "w": 1920,
     "h": 1080
   },
-  "idade_max_h": 40,
+  "idade_max_h": 336,
   "videos_por_rodada": 7,
   "audio_max_s_rodada": 14400,
   "duracao_max_fonte_s": 12600,
