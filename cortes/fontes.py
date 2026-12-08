@@ -63,7 +63,7 @@ def detalhes(vid: str) -> dict | None:
 def baixar_audio(vid: str) -> bool:
     """Áudio mais leve do vídeo inteiro, para a transcrição com tempo por palavra (feita na nuvem)."""
     out = BAIXADOS / f"audio_{vid}.m4a"
-    r = sh([sys.executable, "-m", "yt_dlp", *JS, "-f", "wa[ext=m4a]/wa/ba", "--no-warnings", "--no-part", "--ffmpeg-location", ffmpeg_bin(),
+    r = sh([sys.executable, "-m", "yt_dlp", *JS, "-f", "ba[language^=pt][abr<=80]/ba[language^=pt]/ba[abr<=80]/ba", "--no-warnings", "--no-part", "--ffmpeg-location", ffmpeg_bin(),
             "-o", str(out), f"https://www.youtube.com/watch?v={vid}"], timeout=1800, check=False)
     if r.returncode != 0 or not out.exists() or out.stat().st_size < 100_000:
         for f in BAIXADOS.glob(f"audio_{vid}*"):
