@@ -143,3 +143,27 @@ def enviar(video: Path, capa: Path | None, c: dict, quando: datetime) -> dict:
         except Exception:
             out["playlist"] = False
     return out
+
+
+def retirar() -> None:
+    """Tira da agenda (privado, sem data) os vídeos listados em config.json "retirar". Pode repetir: quem já saiu é pulado."""
+    ids = [i for i in (CFG.get("retirar") or []) if i]
+    if not ids or not pronto():
+        return
+    trava_canal()
+    itens = requests.get(f"{API}/videos", params={"part": "status", "id": ",".join(ids)}, headers=_h(), timeout=30).json().get("items", [])
+    for v in itens:
+        st = v["status"]
+        if st.get("privacyStatus") == "private" and not st.get("publishAt"):
+            continue
+        novo = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids") if k in st}
+        novo["privacyStatus"] = "private"
+        r = requests.put(f"{API}/videos", params={"part": "status"}, headers={**_h(), "Content-Type": "application/json"},
+                         json={"id": v["id"], "status": novo}, timeout=60)
+        print(f"[retirar] {v['id']}: {'fora da agenda, privado' if r.status_code == 200 else 'falhou ' + str(r.status_code) + ' ' + r.text[:160]}", flush=True)
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["retirar"]:
+        retirar()
