@@ -1,0 +1,658 @@
+{
+ "inicio": 134.6,
+ "fim": 185.71,
+ "nota": 9.0,
+ "titulo": "Gorgonoid responde mãe do Fabrizyzz após acusações",
+ "gancho": "A mãe do Fabrizyzz foi ao Instagram de Gorgonoid tirar satisfação. Veja como ele respondeu.",
+ "contexto": "Mãe do Fabrizyzz ataca Gorgonoid",
+ "capa_linhas": [
+  [
+   {
+    "t": "MÃE DO",
+    "cor": "branco"
+   },
+   {
+    "t": "FABRIZYZZ",
+    "cor": "amarelo"
+   }
+  ],
+  [
+   {
+    "t": "ME ATACOU!",
+    "cor": "vermelho"
+   }
+  ]
+ ],
+ "capa_legenda": "Fácil ganhar dinheiro em cima",
+ "capa_tempo": 0.0,
+ "descricao": "Gorgonoid lê e responde ao comentário da mãe de Fabrizyzz em sua postagem.",
+ "tags": [
+  "gorgonoid",
+  "fabrizyzz",
+  "treta maromba",
+  "victor leles",
+  "jason",
+  "fisiculturismo",
+  "podcast maromba",
+  "noticias maromba"
+ ],
+ "assunto": "Mãe ataca Gorgonoid",
+ "preciso": true,
+ "abre_como": "Gorgonoid responde as acusações da mãe de Fabrizyzz em seu Instagram.",
+ "fecha_como": "Ele explica que só comentou o caso após ser marcado nos stories.",
+ "afinado": [
+  4,
+  -19
+ ],
+ "tipo": "short",
+ "clip": "6XgH-t5Eksc_s1",
+ "video": "6XgH-t5Eksc",
+ "video_titulo": "Mãe do Fabrizyzz faz acusações graves sobre mim!",
+ "fonte": "Gorgonoid",
+ "fonte_arroba": "@Gorgonoid",
+ "palavras": [
+  {
+   "t": 0.0,
+   "w": "ô,"
+  },
+  {
+   "t": 0.18,
+   "w": "ô,"
+  },
+  {
+   "t": 0.2,
+   "w": "ô,"
+  },
+  {
+   "t": 0.32,
+   "w": "minha"
+  },
+  {
+   "t": 0.32,
+   "w": "senhora,"
+  },
+  {
+   "t": 0.84,
+   "w": "deixa"
+  },
+  {
+   "t": 0.96,
+   "w": "eu"
+  },
+  {
+   "t": 1.02,
+   "w": "explicar"
+  },
+  {
+   "t": 1.24,
+   "w": "uma"
+  },
+  {
+   "t": 1.38,
+   "w": "coisa"
+  },
+  {
+   "t": 1.54,
+   "w": "pra"
+  },
+  {
+   "t": 1.66,
+   "w": "você"
+  },
+  {
+   "t": 1.92,
+   "w": "aqui,"
+  },
+  {
+   "t": 2.1,
+   "w": "rapidamente"
+  },
+  {
+   "t": 2.94,
+   "w": "Eu"
+  },
+  {
+   "t": 3.86,
+   "w": "não"
+  },
+  {
+   "t": 4.02,
+   "w": "tava"
+  },
+  {
+   "t": 4.2,
+   "w": "sabendo"
+  },
+  {
+   "t": 4.8,
+   "w": "de"
+  },
+  {
+   "t": 4.98,
+   "w": "nada"
+  },
+  {
+   "t": 5.38,
+   "w": "O"
+  },
+  {
+   "t": 5.86,
+   "w": "Fabrizis"
+  },
+  {
+   "t": 6.8,
+   "w": "me"
+  },
+  {
+   "t": 7.24,
+   "w": "marcou"
+  },
+  {
+   "t": 7.72,
+   "w": "nos"
+  },
+  {
+   "t": 7.98,
+   "w": "stories"
+  },
+  {
+   "t": 8.5,
+   "w": "xingando"
+  },
+  {
+   "t": 9.44,
+   "w": "o"
+  },
+  {
+   "t": 9.64,
+   "w": "Jason"
+  },
+  {
+   "t": 10.04,
+   "w": "Deixa"
+  },
+  {
+   "t": 10.56,
+   "w": "eu"
+  },
+  {
+   "t": 10.64,
+   "w": "explicar"
+  },
+  {
+   "t": 10.88,
+   "w": "pra"
+  },
+  {
+   "t": 11.04,
+   "w": "você"
+  },
+  {
+   "t": 11.22,
+   "w": "como"
+  },
+  {
+   "t": 11.42,
+   "w": "é"
+  },
+  {
+   "t": 11.48,
+   "w": "que"
+  },
+  {
+   "t": 11.52,
+   "w": "funciona"
+  },
+  {
+   "t": 11.94,
+   "w": "o"
+  },
+  {
+   "t": 12.36,
+   "w": "mundo"
+  },
+  {
+   "t": 12.6,
+   "w": "das"
+  },
+  {
+   "t": 12.88,
+   "w": "tretas"
+  },
+  {
+   "t": 13.24,
+   "w": "na"
+  },
+  {
+   "t": 13.36,
+   "w": "internet"
+  },
+  {
+   "t": 13.76,
+   "w": "Quando"
+  },
+  {
+   "t": 14.34,
+   "w": "alguém"
+  },
+  {
+   "t": 14.92,
+   "w": "envolvido"
+  },
+  {
+   "t": 15.72,
+   "w": "na"
+  },
+  {
+   "t": 15.9,
+   "w": "treta"
+  },
+  {
+   "t": 16.38,
+   "w": "me"
+  },
+  {
+   "t": 16.82,
+   "w": "marca"
+  },
+  {
+   "t": 17.26,
+   "w": "nos"
+  },
+  {
+   "t": 17.5,
+   "w": "stories"
+  },
+  {
+   "t": 18.0,
+   "w": "É"
+  },
+  {
+   "t": 18.36,
+   "w": "porque"
+  },
+  {
+   "t": 18.6,
+   "w": "ela"
+  },
+  {
+   "t": 18.76,
+   "w": "tá"
+  },
+  {
+   "t": 19.0,
+   "w": "querendo"
+  },
+  {
+   "t": 19.5,
+   "w": "sim"
+  },
+  {
+   "t": 19.74,
+   "w": "que"
+  },
+  {
+   "t": 19.88,
+   "w": "eu"
+  },
+  {
+   "t": 19.96,
+   "w": "faça"
+  },
+  {
+   "t": 20.24,
+   "w": "um"
+  },
+  {
+   "t": 20.36,
+   "w": "videozinho"
+  },
+  {
+   "t": 21.0,
+   "w": "Tá?"
+  },
+  {
+   "t": 21.9,
+   "w": "Então,"
+  },
+  {
+   "t": 22.48,
+   "w": "não"
+  },
+  {
+   "t": 22.72,
+   "w": "vem"
+  },
+  {
+   "t": 22.86,
+   "w": "com"
+  },
+  {
+   "t": 23.0,
+   "w": "esse"
+  },
+  {
+   "t": 23.16,
+   "w": "papo"
+  },
+  {
+   "t": 23.62,
+   "w": "de"
+  },
+  {
+   "t": 23.74,
+   "w": "que"
+  },
+  {
+   "t": 23.96,
+   "w": "É,"
+  },
+  {
+   "t": 24.5,
+   "w": "como"
+  },
+  {
+   "t": 24.66,
+   "w": "é"
+  },
+  {
+   "t": 24.74,
+   "w": "que"
+  },
+  {
+   "t": 24.76,
+   "w": "você"
+  },
+  {
+   "t": 24.86,
+   "w": "falou"
+  },
+  {
+   "t": 25.06,
+   "w": "aqui"
+  },
+  {
+   "t": 25.18,
+   "w": "mesmo?"
+  },
+  {
+   "t": 25.82,
+   "w": "Ganhar,"
+  },
+  {
+   "t": 26.44,
+   "w": "faço"
+  },
+  {
+   "t": 27.1,
+   "w": "ganhar"
+  },
+  {
+   "t": 27.4,
+   "w": "dinheiro"
+  },
+  {
+   "t": 27.86,
+   "w": "em"
+  },
+  {
+   "t": 28.08,
+   "w": "cima"
+  },
+  {
+   "t": 28.24,
+   "w": "dos"
+  },
+  {
+   "t": 28.46,
+   "w": "outros,"
+  },
+  {
+   "t": 28.9,
+   "w": "né?"
+  },
+  {
+   "t": 28.98,
+   "w": "Não"
+  },
+  {
+   "t": 29.36,
+   "w": "posso"
+  },
+  {
+   "t": 29.7,
+   "w": "me"
+  },
+  {
+   "t": 29.88,
+   "w": "calar"
+  },
+  {
+   "t": 30.18,
+   "w": "diante"
+  },
+  {
+   "t": 30.48,
+   "w": "disso"
+  },
+  {
+   "t": 30.76,
+   "w": "Eu"
+  },
+  {
+   "t": 31.34,
+   "w": "nem"
+  },
+  {
+   "t": 31.68,
+   "w": "ia"
+  },
+  {
+   "t": 31.82,
+   "w": "fazer"
+  },
+  {
+   "t": 32.18,
+   "w": "vídeo"
+  },
+  {
+   "t": 32.48,
+   "w": "disso,"
+  },
+  {
+   "t": 32.84,
+   "w": "jovem"
+  },
+  {
+   "t": 33.3,
+   "w": "Então"
+  },
+  {
+   "t": 33.9,
+   "w": "com"
+  },
+  {
+   "t": 34.52,
+   "w": "todo"
+  },
+  {
+   "t": 34.8,
+   "w": "respeito"
+  },
+  {
+   "t": 35.34,
+   "w": "A"
+  },
+  {
+   "t": 35.44,
+   "w": "senhora"
+  },
+  {
+   "t": 35.98,
+   "w": "Estou"
+  },
+  {
+   "t": 37.16,
+   "w": "tentando"
+  },
+  {
+   "t": 37.48,
+   "w": "ser"
+  },
+  {
+   "t": 37.6,
+   "w": "o"
+  },
+  {
+   "t": 37.78,
+   "w": "mais"
+  },
+  {
+   "t": 37.98,
+   "w": "cordial"
+  },
+  {
+   "t": 38.42,
+   "w": "possível"
+  },
+  {
+   "t": 38.78,
+   "w": "Só"
+  },
+  {
+   "t": 38.98,
+   "w": "estou"
+  },
+  {
+   "t": 39.1,
+   "w": "explicando"
+  },
+  {
+   "t": 39.48,
+   "w": "o"
+  },
+  {
+   "t": 39.58,
+   "w": "seguinte"
+  },
+  {
+   "t": 39.78,
+   "w": "O"
+  },
+  {
+   "t": 40.34,
+   "w": "seu"
+  },
+  {
+   "t": 40.54,
+   "w": "filho,"
+  },
+  {
+   "t": 41.18,
+   "w": "Fabrício"
+  },
+  {
+   "t": 41.98,
+   "w": "Ele"
+  },
+  {
+   "t": 42.76,
+   "w": "me"
+  },
+  {
+   "t": 42.94,
+   "w": "marcou"
+  },
+  {
+   "t": 43.38,
+   "w": "nos"
+  },
+  {
+   "t": 43.56,
+   "w": "stories"
+  },
+  {
+   "t": 43.94,
+   "w": "caçando"
+  },
+  {
+   "t": 44.5,
+   "w": "treta"
+  },
+  {
+   "t": 44.96,
+   "w": "O"
+  },
+  {
+   "t": 45.76,
+   "w": "que"
+  },
+  {
+   "t": 45.82,
+   "w": "é"
+  },
+  {
+   "t": 46.04,
+   "w": "isso?"
+  },
+  {
+   "t": 46.44,
+   "w": "Ele"
+  },
+  {
+   "t": 46.72,
+   "w": "veio"
+  },
+  {
+   "t": 47.12,
+   "w": "e"
+  },
+  {
+   "t": 47.28,
+   "w": "fez"
+  },
+  {
+   "t": 47.44,
+   "w": "uns"
+  },
+  {
+   "t": 48.08,
+   "w": "stories"
+  },
+  {
+   "t": 48.58,
+   "w": "Tirando"
+  },
+  {
+   "t": 49.12,
+   "w": "sarro"
+  },
+  {
+   "t": 49.48,
+   "w": "do"
+  },
+  {
+   "t": 49.58,
+   "w": "Jason"
+  },
+  {
+   "t": 49.94,
+   "w": "Não"
+  },
+  {
+   "t": 50.46,
+   "w": "foi?"
+  }
+ ],
+ "antes": "illustrate adiante disso. Já te chamei passando o meu WhatsApp. Tá. Mais aqui ó, fui eu quem vi esse Arroba Demo, mas caramba, e fui, falei com o Fabrício logo depois, falou com você e Gorgonoide. Porque antes de ficar postando não procura saber da verdade. Vão, ô, ô,",
+ "depois": "Inclusive foi engraçado e eu fiz um vídeo para entender porque, ou seja, eu não estava sabendo de nada e eu fui lá no YouTube do Jason como uma pessoa que tem o mínimo de ética para não ser desonesto ou serem justo com alguém, fui lá assistir o vídeo na íntegra do mascarado inteiro e estou vendo o vídeo e estou falando assim, cara, aqui até agora não vi nada demais, não, aqui também não. Então o",
+ "publicado": "2026-12-07T21:32:16+00:00",
+ "status": "baixado",
+ "revisado": true,
+ "legenda": "conferida",
+ "folga_ini": 2.0,
+ "dia": "2026-12-07",
+ "baixado_em": "2026-12-08T02:59:20Z",
+ "capa_revisao": "REPROVADA: o rosto principal em destaque é de outra pessoa e não de Gorgonoid",
+ "duracao_final": 59.3
+}

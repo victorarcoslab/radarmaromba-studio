@@ -1,0 +1,841 @@
+{
+ "inicio": 422.64,
+ "fim": 489.61,
+ "nota": 9.0,
+ "titulo": "Laércio Refundini: técnica avançada para antebraço",
+ "gancho": "Quer melhorar a pegada e o antebraço ao mesmo tempo? Veja essa técnica que o Laércio ensina.",
+ "contexto": "Técnica de antebraço",
+ "capa_linhas": [
+  [
+   {
+    "t": "AUMENTE",
+    "cor": "branco"
+   },
+   {
+    "t": "O ANTEBRAÇO",
+    "cor": "amarelo"
+   }
+  ],
+  [
+   {
+    "t": "COM ISSO",
+    "cor": "vermelho"
+   }
+  ]
+ ],
+ "capa_legenda": "Trabalhar seu antebraço a outro nível",
+ "capa_tempo": 57.36,
+ "descricao": "Laércio Refundini explica uma variação em exercício para aumentar o volume do antebraço e melhorar a pegada.",
+ "tags": [
+  "laercio refundini",
+  "antebraco",
+  "flexao de punho",
+  "pegada",
+  "hipertrofia",
+  "treino",
+  "musculacao"
+ ],
+ "assunto": "Flexão de punho",
+ "preciso": true,
+ "abre_como": "Laércio detalha a variação avançada para flexão de punho.",
+ "fecha_como": "Ele demonstra como abrir a mão para desafiar a pegada.",
+ "afinado": [
+  6,
+  15
+ ],
+ "tipo": "short",
+ "clip": "lc8IYXaGsWg_s1",
+ "video": "lc8IYXaGsWg",
+ "video_titulo": "2 ÚNICOS Exercícios que você precisa para ANTEBRAÇO",
+ "fonte": "Laércio Refundini",
+ "fonte_arroba": "@laerciorefundini",
+ "palavras": [
+  {
+   "t": 0.24,
+   "w": "existem"
+  },
+  {
+   "t": 0.66,
+   "w": "músculos"
+  },
+  {
+   "t": 1.34,
+   "w": "no"
+  },
+  {
+   "t": 1.52,
+   "w": "nosso"
+  },
+  {
+   "t": 1.76,
+   "w": "antebraço"
+  },
+  {
+   "t": 2.48,
+   "w": "que"
+  },
+  {
+   "t": 2.72,
+   "w": "são"
+  },
+  {
+   "t": 2.92,
+   "w": "responsáveis"
+  },
+  {
+   "t": 3.52,
+   "w": "pela"
+  },
+  {
+   "t": 3.8,
+   "w": "flexão"
+  },
+  {
+   "t": 4.46,
+   "w": "do"
+  },
+  {
+   "t": 4.64,
+   "w": "punho"
+  },
+  {
+   "t": 4.88,
+   "w": "e"
+  },
+  {
+   "t": 4.98,
+   "w": "existem"
+  },
+  {
+   "t": 5.4,
+   "w": "músculos"
+  },
+  {
+   "t": 6.04,
+   "w": "no"
+  },
+  {
+   "t": 6.24,
+   "w": "nosso"
+  },
+  {
+   "t": 6.52,
+   "w": "antebraço"
+  },
+  {
+   "t": 7.16,
+   "w": "que"
+  },
+  {
+   "t": 7.32,
+   "w": "são"
+  },
+  {
+   "t": 7.5,
+   "w": "responsáveis"
+  },
+  {
+   "t": 8.28,
+   "w": "por"
+  },
+  {
+   "t": 8.6,
+   "w": "fechar"
+  },
+  {
+   "t": 9.26,
+   "w": "a"
+  },
+  {
+   "t": 9.48,
+   "w": "mão"
+  },
+  {
+   "t": 9.66,
+   "w": "e"
+  },
+  {
+   "t": 9.94,
+   "w": "quando"
+  },
+  {
+   "t": 10.22,
+   "w": "a"
+  },
+  {
+   "t": 10.36,
+   "w": "gente"
+  },
+  {
+   "t": 10.48,
+   "w": "fortalece"
+  },
+  {
+   "t": 11.0,
+   "w": "esses"
+  },
+  {
+   "t": 11.22,
+   "w": "caras"
+  },
+  {
+   "t": 11.52,
+   "w": "de"
+  },
+  {
+   "t": 11.62,
+   "w": "fechar"
+  },
+  {
+   "t": 12.02,
+   "w": "a"
+  },
+  {
+   "t": 12.2,
+   "w": "mão"
+  },
+  {
+   "t": 12.4,
+   "w": "a"
+  },
+  {
+   "t": 12.74,
+   "w": "gente"
+  },
+  {
+   "t": 12.98,
+   "w": "também"
+  },
+  {
+   "t": 13.44,
+   "w": "aumenta"
+  },
+  {
+   "t": 14.02,
+   "w": "o"
+  },
+  {
+   "t": 14.12,
+   "w": "volume"
+  },
+  {
+   "t": 14.36,
+   "w": "de"
+  },
+  {
+   "t": 14.48,
+   "w": "antebraço"
+  },
+  {
+   "t": 15.14,
+   "w": "e"
+  },
+  {
+   "t": 15.56,
+   "w": "você"
+  },
+  {
+   "t": 15.78,
+   "w": "ainda"
+  },
+  {
+   "t": 15.98,
+   "w": "de"
+  },
+  {
+   "t": 16.18,
+   "w": "quebra"
+  },
+  {
+   "t": 16.7,
+   "w": "melhora"
+  },
+  {
+   "t": 17.48,
+   "w": "a"
+  },
+  {
+   "t": 17.7,
+   "w": "sua"
+  },
+  {
+   "t": 17.9,
+   "w": "pegada"
+  },
+  {
+   "t": 18.48,
+   "w": "em"
+  },
+  {
+   "t": 18.8,
+   "w": "todos"
+  },
+  {
+   "t": 19.12,
+   "w": "os"
+  },
+  {
+   "t": 19.32,
+   "w": "exercícios"
+  },
+  {
+   "t": 19.96,
+   "w": "que"
+  },
+  {
+   "t": 20.12,
+   "w": "você"
+  },
+  {
+   "t": 20.34,
+   "w": "for"
+  },
+  {
+   "t": 20.54,
+   "w": "fazer"
+  },
+  {
+   "t": 20.8,
+   "w": "depois."
+  },
+  {
+   "t": 21.3,
+   "w": "Exercícios"
+  },
+  {
+   "t": 21.78,
+   "w": "que"
+  },
+  {
+   "t": 21.96,
+   "w": "precisam"
+  },
+  {
+   "t": 22.4,
+   "w": "muito"
+  },
+  {
+   "t": 22.62,
+   "w": "de"
+  },
+  {
+   "t": 22.76,
+   "w": "uma"
+  },
+  {
+   "t": 22.84,
+   "w": "pegada"
+  },
+  {
+   "t": 23.12,
+   "w": "forte,"
+  },
+  {
+   "t": 23.86,
+   "w": "exercícios"
+  },
+  {
+   "t": 24.48,
+   "w": "de"
+  },
+  {
+   "t": 24.64,
+   "w": "costas,"
+  },
+  {
+   "t": 25.86,
+   "w": "levantamento"
+  },
+  {
+   "t": 26.42,
+   "w": "terra,"
+  },
+  {
+   "t": 26.94,
+   "w": "um"
+  },
+  {
+   "t": 26.96,
+   "w": "stiff,"
+  },
+  {
+   "t": 27.34,
+   "w": "um"
+  },
+  {
+   "t": 27.34,
+   "w": "remada,"
+  },
+  {
+   "t": 27.8,
+   "w": "uma"
+  },
+  {
+   "t": 27.98,
+   "w": "pegada"
+  },
+  {
+   "t": 28.32,
+   "w": "forte"
+  },
+  {
+   "t": 28.78,
+   "w": "também"
+  },
+  {
+   "t": 29.16,
+   "w": "precisa"
+  },
+  {
+   "t": 29.84,
+   "w": "ir..."
+  },
+  {
+   "t": 31.52,
+   "w": "Calma"
+  },
+  {
+   "t": 32.06,
+   "w": "aí,"
+  },
+  {
+   "t": 32.48,
+   "w": "paisão!"
+  },
+  {
+   "t": 32.98,
+   "w": "Quando"
+  },
+  {
+   "t": 33.18,
+   "w": "você"
+  },
+  {
+   "t": 33.6,
+   "w": "descer"
+  },
+  {
+   "t": 34.22,
+   "w": "o"
+  },
+  {
+   "t": 34.36,
+   "w": "peso,"
+  },
+  {
+   "t": 35.06,
+   "w": "eu"
+  },
+  {
+   "t": 35.64,
+   "w": "quero"
+  },
+  {
+   "t": 35.86,
+   "w": "que"
+  },
+  {
+   "t": 36.0,
+   "w": "você"
+  },
+  {
+   "t": 36.18,
+   "w": "faça"
+  },
+  {
+   "t": 36.46,
+   "w": "assim,"
+  },
+  {
+   "t": 36.84,
+   "w": "você"
+  },
+  {
+   "t": 37.6,
+   "w": "vai"
+  },
+  {
+   "t": 37.86,
+   "w": "abrir"
+  },
+  {
+   "t": 38.16,
+   "w": "a"
+  },
+  {
+   "t": 38.32,
+   "w": "mão"
+  },
+  {
+   "t": 38.5,
+   "w": "e"
+  },
+  {
+   "t": 39.12,
+   "w": "vai"
+  },
+  {
+   "t": 39.26,
+   "w": "deixar"
+  },
+  {
+   "t": 39.72,
+   "w": "a"
+  },
+  {
+   "t": 40.18,
+   "w": "barra"
+  },
+  {
+   "t": 40.72,
+   "w": "chegar"
+  },
+  {
+   "t": 41.12,
+   "w": "na"
+  },
+  {
+   "t": 41.4,
+   "w": "ponta"
+  },
+  {
+   "t": 42.3,
+   "w": "do"
+  },
+  {
+   "t": 42.6,
+   "w": "seu"
+  },
+  {
+   "t": 42.84,
+   "w": "dedo."
+  },
+  {
+   "t": 43.4,
+   "w": "Toma"
+  },
+  {
+   "t": 43.6,
+   "w": "cuidado"
+  },
+  {
+   "t": 43.94,
+   "w": "para"
+  },
+  {
+   "t": 44.1,
+   "w": "fazer"
+  },
+  {
+   "t": 44.32,
+   "w": "esse"
+  },
+  {
+   "t": 44.44,
+   "w": "negócio,"
+  },
+  {
+   "t": 45.3,
+   "w": "tá?"
+  },
+  {
+   "t": 45.56,
+   "w": "Então"
+  },
+  {
+   "t": 45.66,
+   "w": "imagina"
+  },
+  {
+   "t": 46.06,
+   "w": "que"
+  },
+  {
+   "t": 46.24,
+   "w": "essa"
+  },
+  {
+   "t": 46.46,
+   "w": "caneta"
+  },
+  {
+   "t": 46.8,
+   "w": "aqui"
+  },
+  {
+   "t": 46.98,
+   "w": "é"
+  },
+  {
+   "t": 47.06,
+   "w": "a"
+  },
+  {
+   "t": 47.16,
+   "w": "barra."
+  },
+  {
+   "t": 47.72,
+   "w": "Estou"
+  },
+  {
+   "t": 47.84,
+   "w": "segurando"
+  },
+  {
+   "t": 48.22,
+   "w": "ela"
+  },
+  {
+   "t": 48.42,
+   "w": "aqui."
+  },
+  {
+   "t": 49.22,
+   "w": "Aí"
+  },
+  {
+   "t": 49.38,
+   "w": "eu"
+  },
+  {
+   "t": 49.5,
+   "w": "desci,"
+  },
+  {
+   "t": 50.24,
+   "w": "certo?"
+  },
+  {
+   "t": 50.84,
+   "w": "Na"
+  },
+  {
+   "t": 51.18,
+   "w": "hora"
+  },
+  {
+   "t": 51.46,
+   "w": "que"
+  },
+  {
+   "t": 51.74,
+   "w": "ele"
+  },
+  {
+   "t": 51.98,
+   "w": "chegar"
+  },
+  {
+   "t": 52.22,
+   "w": "embaixo,"
+  },
+  {
+   "t": 52.66,
+   "w": "eu"
+  },
+  {
+   "t": 52.86,
+   "w": "abro"
+  },
+  {
+   "t": 53.16,
+   "w": "a"
+  },
+  {
+   "t": 53.24,
+   "w": "mão"
+  },
+  {
+   "t": 53.44,
+   "w": "e"
+  },
+  {
+   "t": 53.62,
+   "w": "eu"
+  },
+  {
+   "t": 53.68,
+   "w": "deixo"
+  },
+  {
+   "t": 53.96,
+   "w": "ele"
+  },
+  {
+   "t": 54.06,
+   "w": "ele"
+  },
+  {
+   "t": 54.06,
+   "w": "vai"
+  },
+  {
+   "t": 54.28,
+   "w": "chegar"
+  },
+  {
+   "t": 54.28,
+   "w": "na"
+  },
+  {
+   "t": 54.46,
+   "w": "pontinha"
+  },
+  {
+   "t": 55.12,
+   "w": "aqui"
+  },
+  {
+   "t": 55.34,
+   "w": "ó"
+  },
+  {
+   "t": 55.58,
+   "w": "cara"
+  },
+  {
+   "t": 55.86,
+   "w": "ele"
+  },
+  {
+   "t": 56.02,
+   "w": "vai"
+  },
+  {
+   "t": 56.16,
+   "w": "chegar"
+  },
+  {
+   "t": 56.42,
+   "w": "na"
+  },
+  {
+   "t": 56.58,
+   "w": "pontinha"
+  },
+  {
+   "t": 57.02,
+   "w": "quase"
+  },
+  {
+   "t": 57.48,
+   "w": "caindo"
+  },
+  {
+   "t": 57.88,
+   "w": "aí"
+  },
+  {
+   "t": 57.98,
+   "w": "você"
+  },
+  {
+   "t": 58.14,
+   "w": "vai"
+  },
+  {
+   "t": 58.3,
+   "w": "fechar"
+  },
+  {
+   "t": 58.66,
+   "w": "a"
+  },
+  {
+   "t": 58.88,
+   "w": "mão"
+  },
+  {
+   "t": 59.1,
+   "w": "e"
+  },
+  {
+   "t": 59.9,
+   "w": "flexionar"
+  },
+  {
+   "t": 60.44,
+   "w": "o"
+  },
+  {
+   "t": 60.64,
+   "w": "punho"
+  },
+  {
+   "t": 61.04,
+   "w": "e"
+  },
+  {
+   "t": 61.48,
+   "w": "apertar"
+  },
+  {
+   "t": 62.04,
+   "w": "bicho"
+  },
+  {
+   "t": 62.5,
+   "w": "isso"
+  },
+  {
+   "t": 63.0,
+   "w": "aqui"
+  },
+  {
+   "t": 63.4,
+   "w": "vai"
+  },
+  {
+   "t": 64.38,
+   "w": "trabalhar"
+  },
+  {
+   "t": 64.76,
+   "w": "seu"
+  },
+  {
+   "t": 65.02,
+   "w": "antebraço"
+  },
+  {
+   "t": 65.46,
+   "w": "no"
+  },
+  {
+   "t": 65.58,
+   "w": "nível"
+  },
+  {
+   "t": 65.98,
+   "w": "que"
+  },
+  {
+   "t": 66.12,
+   "w": "você"
+  },
+  {
+   "t": 66.22,
+   "w": "não"
+  },
+  {
+   "t": 66.3,
+   "w": "faz"
+  },
+  {
+   "t": 66.48,
+   "w": "ideia"
+  }
+ ],
+ "antes": "você levar o músculo no encurtamento máximo apertar um pouco mais e aí você está pronto para descer de forma controlada. Se você descer até o punho flexionar completamente você vai ter tido todo o arco de movimento todo o alongamento da musculatura e isso já está 10. O exercício feito dessa maneira já é ótimo, mas lembra que eu te disse? Eu vou colocar dois exercícios em um, o que acontece é o seguinte,",
+ "depois": "E eu já vou te falar quantas séries você vai fazer dele e em que momento que você vai fazer. Mas quero te deixar claro também que eu ainda vou falar sobre carga e repetições. Porque tem gente que fala de nós tem que trabalhar com menos carga, tem que fazer mais repetições. Calma aí que eu já vou falar sobre isso. Mesma coisa você vai fazer três séries. É o suficiente aqui você vai alternando os braços, vai terminar o treino de bíceps, vai fazer arroz",
+ "publicado": "2026-12-07T21:25:46+00:00",
+ "status": "baixado",
+ "revisado": true,
+ "legenda": "conferida",
+ "folga_ini": 2.0,
+ "dia": "2026-12-07",
+ "baixado_em": "2026-12-08T02:58:22Z",
+ "capa_revisao": "ok",
+ "duracao_final": 76.5
+}

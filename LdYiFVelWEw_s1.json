@@ -1,0 +1,616 @@
+{
+ "inicio": 174.64,
+ "fim": 222.67,
+ "nota": 9.0,
+ "titulo": "Rodrigo Góes alerta para os perigos da dieta crua",
+ "gancho": "Será que comer tudo cru traz algum benefício nutricional? O nutricionista Rodrigo Góes analisou essa prática e fez um alerta gravíssimo.",
+ "contexto": "PERIGO DA DIETA CRUA",
+ "capa_linhas": [
+  [
+   {
+    "t": "DIETA CRUA",
+    "cor": "branco"
+   },
+   {
+    "t": "É PERIGOSA?",
+    "cor": "amarelo"
+   }
+  ]
+ ],
+ "capa_legenda": "Não ensine isso a ninguém!",
+ "capa_tempo": 48.03,
+ "descricao": "Rodrigo Góes avalia o hábito de comer alimentos totalmente crus. Ele alerta sobre os riscos sérios de infecção alimentares e desmistifica supostos benefícios.",
+ "tags": [
+  "Rodrigo Góes",
+  "dieta primal",
+  "dieta crua",
+  "nutrição",
+  "alerta saúde",
+  "reagindo",
+  "freak eaters",
+  "maromba"
+ ],
+ "assunto": "Perigo dieta crua",
+ "preciso": true,
+ "abre_como": "Rodrigo explica por que não recomenda uma dieta 100% crua como nutricionista.",
+ "fecha_como": "Rodrigo implora para que o criador de conteúdo não ensine esse hábito para ninguém.",
+ "afinado": [
+  2,
+  -1
+ ],
+ "tipo": "short",
+ "clip": "LdYiFVelWEw_s1",
+ "video": "LdYiFVelWEw",
+ "video_titulo": "ATÉ ONDE ELES VÃO POR UM VÍDEO?",
+ "fonte": "Rodrigo Góes",
+ "fonte_arroba": "@rodrigo",
+ "palavras": [
+  {
+   "t": 0.32,
+   "w": "Assim,"
+  },
+  {
+   "t": 0.61,
+   "w": "eu"
+  },
+  {
+   "t": 0.74,
+   "w": "como"
+  },
+  {
+   "t": 0.95,
+   "w": "nutricionista"
+  },
+  {
+   "t": 1.53,
+   "w": "não"
+  },
+  {
+   "t": 1.7,
+   "w": "posso"
+  },
+  {
+   "t": 1.95,
+   "w": "recomendar"
+  },
+  {
+   "t": 2.41,
+   "w": "uma"
+  },
+  {
+   "t": 2.58,
+   "w": "dieta"
+  },
+  {
+   "t": 2.83,
+   "w": "100"
+  },
+  {
+   "t": 3.0,
+   "w": "%"
+  },
+  {
+   "t": 3.42,
+   "w": "crua,"
+  },
+  {
+   "t": 3.88,
+   "w": "porque"
+  },
+  {
+   "t": 4.08,
+   "w": "é"
+  },
+  {
+   "t": 4.2,
+   "w": "muito"
+  },
+  {
+   "t": 4.38,
+   "w": "perigoso,"
+  },
+  {
+   "t": 5.26,
+   "w": "você"
+  },
+  {
+   "t": 5.44,
+   "w": "pode"
+  },
+  {
+   "t": 5.68,
+   "w": "pegar"
+  },
+  {
+   "t": 5.88,
+   "w": "uma"
+  },
+  {
+   "t": 5.98,
+   "w": "infecção"
+  },
+  {
+   "t": 6.36,
+   "w": "severa"
+  },
+  {
+   "t": 6.8,
+   "w": "e"
+  },
+  {
+   "t": 6.88,
+   "w": "pode"
+  },
+  {
+   "t": 7.04,
+   "w": "até"
+  },
+  {
+   "t": 7.2,
+   "w": "mesmo"
+  },
+  {
+   "t": 7.5,
+   "w": "falecer,"
+  },
+  {
+   "t": 8.5,
+   "w": "isso"
+  },
+  {
+   "t": 8.74,
+   "w": "é"
+  },
+  {
+   "t": 8.98,
+   "w": "real"
+  },
+  {
+   "t": 9.24,
+   "w": "e"
+  },
+  {
+   "t": 9.38,
+   "w": "é"
+  },
+  {
+   "t": 9.44,
+   "w": "documentado,"
+  },
+  {
+   "t": 10.38,
+   "w": "quanto"
+  },
+  {
+   "t": 10.62,
+   "w": "a"
+  },
+  {
+   "t": 10.72,
+   "w": "comer"
+  },
+  {
+   "t": 10.88,
+   "w": "tudo"
+  },
+  {
+   "t": 11.08,
+   "w": "cru,"
+  },
+  {
+   "t": 11.62,
+   "w": "não"
+  },
+  {
+   "t": 12.48,
+   "w": "é"
+  },
+  {
+   "t": 12.62,
+   "w": "necessário,"
+  },
+  {
+   "t": 13.36,
+   "w": "não"
+  },
+  {
+   "t": 13.48,
+   "w": "há"
+  },
+  {
+   "t": 13.66,
+   "w": "nada"
+  },
+  {
+   "t": 13.9,
+   "w": "na"
+  },
+  {
+   "t": 14.04,
+   "w": "literatura"
+  },
+  {
+   "t": 14.5,
+   "w": "científica"
+  },
+  {
+   "t": 15.08,
+   "w": "que"
+  },
+  {
+   "t": 15.28,
+   "w": "comprove"
+  },
+  {
+   "t": 16.1,
+   "w": "algum"
+  },
+  {
+   "t": 16.78,
+   "w": "benefício"
+  },
+  {
+   "t": 17.42,
+   "w": "extra,"
+  },
+  {
+   "t": 18.04,
+   "w": "alguma"
+  },
+  {
+   "t": 18.24,
+   "w": "superioridade"
+  },
+  {
+   "t": 18.98,
+   "w": "nutricional,"
+  },
+  {
+   "t": 19.82,
+   "w": "na"
+  },
+  {
+   "t": 19.94,
+   "w": "verdade,"
+  },
+  {
+   "t": 20.48,
+   "w": "o"
+  },
+  {
+   "t": 20.6,
+   "w": "que"
+  },
+  {
+   "t": 20.72,
+   "w": "é"
+  },
+  {
+   "t": 20.88,
+   "w": "recomendado"
+  },
+  {
+   "t": 21.6,
+   "w": "é"
+  },
+  {
+   "t": 21.74,
+   "w": "o"
+  },
+  {
+   "t": 21.88,
+   "w": "cozimento"
+  },
+  {
+   "t": 22.36,
+   "w": "dos"
+  },
+  {
+   "t": 22.62,
+   "w": "alimentos,"
+  },
+  {
+   "t": 23.38,
+   "w": "por"
+  },
+  {
+   "t": 23.56,
+   "w": "quê?"
+  },
+  {
+   "t": 23.72,
+   "w": "Pois"
+  },
+  {
+   "t": 24.14,
+   "w": "facilita"
+  },
+  {
+   "t": 24.74,
+   "w": "a"
+  },
+  {
+   "t": 24.84,
+   "w": "digestão"
+  },
+  {
+   "t": 25.32,
+   "w": "e"
+  },
+  {
+   "t": 25.66,
+   "w": "melhora"
+  },
+  {
+   "t": 26.04,
+   "w": "a"
+  },
+  {
+   "t": 26.18,
+   "w": "absorção"
+  },
+  {
+   "t": 26.7,
+   "w": "de"
+  },
+  {
+   "t": 26.88,
+   "w": "inúmeras"
+  },
+  {
+   "t": 27.32,
+   "w": "proteínas,"
+  },
+  {
+   "t": 28.0,
+   "w": "beleza?"
+  },
+  {
+   "t": 28.64,
+   "w": "Mas"
+  },
+  {
+   "t": 29.02,
+   "w": "cada"
+  },
+  {
+   "t": 29.32,
+   "w": "um,"
+  },
+  {
+   "t": 29.82,
+   "w": "cada"
+  },
+  {
+   "t": 30.42,
+   "w": "um,"
+  },
+  {
+   "t": 30.98,
+   "w": "esse"
+  },
+  {
+   "t": 31.24,
+   "w": "é"
+  },
+  {
+   "t": 31.32,
+   "w": "o"
+  },
+  {
+   "t": 31.38,
+   "w": "Marcelo,"
+  },
+  {
+   "t": 32.0,
+   "w": "e"
+  },
+  {
+   "t": 32.28,
+   "w": "esse"
+  },
+  {
+   "t": 32.44,
+   "w": "aqui"
+  },
+  {
+   "t": 32.58,
+   "w": "é"
+  },
+  {
+   "t": 32.66,
+   "w": "o"
+  },
+  {
+   "t": 32.74,
+   "w": "perfil"
+  },
+  {
+   "t": 33.06,
+   "w": "dele"
+  },
+  {
+   "t": 33.28,
+   "w": "no"
+  },
+  {
+   "t": 33.5,
+   "w": "TikTok."
+  },
+  {
+   "t": 34.6,
+   "w": "Ele"
+  },
+  {
+   "t": 34.78,
+   "w": "já"
+  },
+  {
+   "t": 34.94,
+   "w": "segue"
+  },
+  {
+   "t": 35.16,
+   "w": "essa"
+  },
+  {
+   "t": 35.32,
+   "w": "dieta"
+  },
+  {
+   "t": 35.72,
+   "w": "há"
+  },
+  {
+   "t": 35.96,
+   "w": "dois"
+  },
+  {
+   "t": 36.26,
+   "w": "anos."
+  },
+  {
+   "t": 37.1,
+   "w": "Bati"
+  },
+  {
+   "t": 37.44,
+   "w": "1K"
+  },
+  {
+   "t": 38.0,
+   "w": "de"
+  },
+  {
+   "t": 38.24,
+   "w": "testo"
+  },
+  {
+   "t": 38.56,
+   "w": "e"
+  },
+  {
+   "t": 38.78,
+   "w": "mudei"
+  },
+  {
+   "t": 39.12,
+   "w": "minha"
+  },
+  {
+   "t": 39.28,
+   "w": "vida"
+  },
+  {
+   "t": 39.51,
+   "w": "com"
+  },
+  {
+   "t": 39.7,
+   "w": "a"
+  },
+  {
+   "t": 39.79,
+   "w": "alimentação"
+  },
+  {
+   "t": 40.35,
+   "w": "primal"
+  },
+  {
+   "t": 40.67,
+   "w": "ancestral."
+  },
+  {
+   "t": 41.6,
+   "w": "Agora"
+  },
+  {
+   "t": 41.94,
+   "w": "eu"
+  },
+  {
+   "t": 42.04,
+   "w": "quero"
+  },
+  {
+   "t": 42.2,
+   "w": "ensinar"
+  },
+  {
+   "t": 42.48,
+   "w": "isso"
+  },
+  {
+   "t": 42.68,
+   "w": "a"
+  },
+  {
+   "t": 42.76,
+   "w": "mais"
+  },
+  {
+   "t": 42.9,
+   "w": "pessoas."
+  },
+  {
+   "t": 43.32,
+   "w": "Pelo"
+  },
+  {
+   "t": 43.42,
+   "w": "amor"
+  },
+  {
+   "t": 43.6,
+   "w": "de"
+  },
+  {
+   "t": 43.72,
+   "w": "Deus,"
+  },
+  {
+   "t": 43.92,
+   "w": "não"
+  },
+  {
+   "t": 44.0,
+   "w": "faça"
+  },
+  {
+   "t": 44.3,
+   "w": "isso!"
+  },
+  {
+   "t": 46.08,
+   "w": "Não"
+  },
+  {
+   "t": 46.6,
+   "w": "ensine"
+  },
+  {
+   "t": 46.96,
+   "w": "isso"
+  },
+  {
+   "t": 47.18,
+   "w": "a"
+  },
+  {
+   "t": 47.3,
+   "w": "ninguém!"
+  }
+ ],
+ "antes": "qualidade, sal integral e ervascinas. Aje de vitamina A, cuidado, pode ser patotóxico. Muito bom, à noite eu tomei esse suco de laranja como pré -treino e quase que eu esqueço de gravar, pois quando eu cheguei em casa eu tomei por volta de uma carne que meia dessa de caldo de cana e como já estava tarde eu não queria fazer uma refeição pesada aproveitei para comer um quarto de uma lancinha inteira isso é tudo que eu com... Justo, assim",
+ "depois": "Droga! E é isso! Quem quiser conferir o perfil dele tá aqui. Tem outros vídeos, provavelmente eu vou tomar um copyright porque ele utiliza canções como esse, esse ou algo do gênero. Vamos dar uma olhada no vídeo. Batata doce é a bala demais, é a bala mesmo, mas eu não gosto muito não. O que eu consumo... O que eu consumo... O que eu consumo... O que eu consumo... O que eu",
+ "publicado": "2026-12-07T19:00:10+00:00",
+ "status": "baixado",
+ "revisado": true,
+ "legenda": "conferida",
+ "folga_ini": 2.0,
+ "dia": "2026-12-07",
+ "baixado_em": "2026-12-08T02:56:49Z",
+ "capa_revisao": "ok",
+ "duracao_final": 61.3
+}
