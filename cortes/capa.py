@@ -349,7 +349,7 @@ def revisao_visual(arquivo: str, m: dict) -> tuple[bool, str]:
                      "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou cobre olhos, nariz ou boca (ponta perto da lateral do rosto ou do cabelo é o certo, não é defeito); a imagem parece montagem quebrada; "
                      "o rosto em destaque é de outra pessoa (tela dividida, vídeo exibido) e não de quem fala. A frase do topo repetir palavras do texto "
                      "grande NÃO é defeito. Texto grande sobre o queixo ou a boca é aceitável; sobre os olhos, não.\n"
-                     'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1)
+                     'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1, forte=True)
         return (r.get("ok") is not False), ("quadro" if r.get("quadro_menor_ruim") else "") + " " + str(r.get("defeitos", ""))[:160]
     except Exception as e:
         return True, f"revisão visual indisponível ({str(e)[:80]})"

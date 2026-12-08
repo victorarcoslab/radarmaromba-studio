@@ -6,10 +6,26 @@
     python cortes/run.py produzir   # na nuvem: revisa, edita, faz capa, posta agendado
 """
 from __future__ import annotations
-import json, os, shutil, sys, traceback
+import json, os, shutil, subprocess, sys, traceback
 from datetime import timedelta
 from pathlib import Path
 from comum import BAIXADOS, DATA, HERE, WORK, sh, agora, de_iso, iso, ler, gravar, log, alerta, publicar_de_verdade
+
+
+def _recursos(clip: str) -> None:
+    """Disco e memória livres antes de cada corte (para achar gargalo quando a máquina cai)."""
+    try:
+        livre = shutil.disk_usage(str(HERE)).free / 2**30
+        mem = {l.split(":")[0]: int(l.split()[1]) / 2**20 for l in open("/proc/meminfo") if l.startswith(("MemAvailable", "MemTotal"))}
+        log(f"[produzir] {clip}: começa; disco livre {livre:.1f} GB, memória livre {mem.get('MemAvailable', 0):.1f} de {mem.get('MemTotal', 0):.1f} GB")
+    except Exception:
+        log(f"[produzir] {clip}: começa")
+
+
+def _guarda_estado() -> None:
+    """Grava o estado a cada corte: se a máquina cair no meio, o que já foi feito (e o log) não se perde."""
+    if (HERE / ".env").exists():
+        subprocess.run([sys.executable, str(HERE / "state.py"), "save"], capture_output=True)
 
 
 def produzir() -> None:
@@ -20,9 +36,10 @@ def produzir() -> None:
     if publicar_de_verdade() and publicar.pronto():
         publicar.sincronizar(postados); gravar("postados.json", postados)
     feitos = 0
-    for c in fila:
+    for c in sorted(fila, key=lambda x: x.get("fim", 0) - x.get("inicio", 0)):   # os mais curtos primeiro: um longo pesado não segura os outros
         if c["status"] != "baixado":
             continue
+        _recursos(c["clip"])
         src = BAIXADOS / f"{c['clip']}.mp4"
         if not src.exists():
             c["status"] = "novo" if c.get("tentativas", 0) < 3 else "falhou"   # artefato não chegou: baixa de novo
@@ -75,6 +92,9 @@ def produzir() -> None:
             if c["tentativas"] >= 2:
                 c.update(status="falhou", motivo=str(e)[:300]); alerta(f"{c['clip']} falhou na edição/postagem: {str(e)[:200]}")
         gravar("fila.json", fila)
+        shutil.rmtree(HERE / "work" / c["clip"], ignore_errors=True)   # libera o disco antes do próximo
+        src.unlink(missing_ok=True)
+        _guarda_estado()
     # limpeza: a fila guarda 10 dias; palavras só enquanto precisa
     corte = agora() - timedelta(days=10)
     fila = [c for c in fila if de_iso(c["publicado"]) > corte]

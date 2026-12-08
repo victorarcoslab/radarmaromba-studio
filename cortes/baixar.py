@@ -1,6 +1,6 @@
 """Etapa que roda no PC: acha vídeos novos, escolhe os momentos (Gemini) e baixa só os trechos escolhidos."""
 from __future__ import annotations
-import sys
+import sys, time
 from datetime import timedelta
 import shutil
 JS = ["--js-runtimes", "node"] if shutil.which("node") else []
@@ -16,6 +16,10 @@ def faltam_hoje(fila: list[dict]) -> dict:
     return falta
 
 
+class Recusado(Exception):
+    """O YouTube está recusando o PC por enquanto. A rodada para e respeita a recusa; a próxima tenta de novo."""
+
+
 def baixar_trecho(c: dict) -> bool:
     out = BAIXADOS / f"{c['clip']}.mp4"
     a, b = max(0, c["inicio"] - 2.0), c["fim"] + 2.0
@@ -27,6 +31,9 @@ def baixar_trecho(c: dict) -> bool:
             f"https://www.youtube.com/watch?v={c['video']}"], timeout=1500, check=False)
     if r.returncode != 0 or not out.exists() or out.stat().st_size < 200_000:
         log(f"[baixar] {c['clip']} falhou: {(r.stderr or r.stdout)[-300:].strip()}")
+        t = ((r.stderr or "") + (r.stdout or "")).lower()
+        if "sign in to confirm" in t or "cookies for the authentication" in t or "http error 429" in t:
+            raise Recusado()
         return False
     log(f"[baixar] {c['clip']} ok ({out.stat().st_size // 1_000_000} MB)")
     return True
@@ -38,7 +45,7 @@ def main() -> None:
     limite = agora() - timedelta(hours=CFG["idade_max_h"] + 12)
     falta = faltam_hoje(fila)
     hoje = agora().astimezone(BRT).date().isoformat()
-    falhas = 0
+    falhas = 0; recusado = False
     for tipo in ("longo", "short"):
         novos = sorted([c for c in fila if c["tipo"] == tipo and c["status"] == "novo" and de_iso(c["publicado"]) > limite],
                        key=lambda c: -c["nota"])
@@ -48,7 +55,13 @@ def main() -> None:
                 break
             if por_fonte.get(c["fonte"], 0) >= max(1, CFG["por_dia"][tipo] // 2):   # variedade: não lotar o dia com uma pessoa só
                 continue
-            if baixar_trecho(c):
+            try:
+                ok = baixar_trecho(c)
+            except Recusado:                                     # para a rodada sem gastar tentativa
+                recusado = True
+                break
+            time.sleep(30)                                       # ritmo calmo entre um download e outro
+            if ok:
                 c.update(status="baixado", dia=hoje, baixado_em=iso(agora()))
                 falta[tipo] -= 1; por_fonte[c["fonte"]] = por_fonte.get(c["fonte"], 0) + 1
             else:
@@ -56,6 +69,11 @@ def main() -> None:
                 if c["tentativas"] >= 3:
                     c["status"] = "falhou"
             gravar("fila.json", fila)
+        if recusado:
+            break
+    if recusado:
+        alerta("o YouTube recusou os downloads do PC nesta rodada; a próxima rodada tenta de novo")
+        log("[baixar] YouTube recusou o PC: rodada interrompida sem gastar tentativas")
     for c in fila:
         if c["status"] == "novo" and de_iso(c["publicado"]) <= limite:
             c["status"] = "velho"

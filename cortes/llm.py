@@ -100,10 +100,12 @@ def _groq(system: str, user: str, json_mode: bool, temperature: float) -> str:
 
 
 def ask(system: str, user: str, images: list[str] | None = None, json_mode: bool = False,
-        temperature: float = 0.8) -> str:
+        temperature: float = 0.8, forte: bool = False) -> str:
+    """forte=True: só os modelos completos (os "lite" erram ao olhar imagem e ouvir áudio); sem cota neles, levanta LLMError."""
     errors = []
+    modelos = [x for x in GEMINI_MODELS if not (forte and "lite" in x)]
     for wave in range(3):
-        for m in [x for x in GEMINI_MODELS if x not in _EXHAUSTED]:
+        for m in [x for x in modelos if x not in _EXHAUSTED]:
             if _COOLING.get(m, 0) > time.time():
                 continue
             try:
@@ -113,13 +115,13 @@ def ask(system: str, user: str, images: list[str] | None = None, json_mode: bool
             except requests.RequestException as e:
                 _COOLING[m] = time.time() + 120
                 errors.append(f"{m} network: {e}")
-        if all(x in _EXHAUSTED for x in GEMINI_MODELS):
+        if all(x in _EXHAUSTED for x in modelos):
             break
-        if any(x not in _EXHAUSTED and _COOLING.get(x, 0) <= time.time() for x in GEMINI_MODELS):
+        if any(x not in _EXHAUSTED and _COOLING.get(x, 0) <= time.time() for x in modelos):
             continue
         time.sleep(30)                     # todos ocupados: espera um pouco e tenta de novo
         _COOLING.clear()
-    if not images:
+    if not images and not forte:
         try:
             return _groq(system, user, json_mode, temperature)
         except LLMError as e:
@@ -142,10 +144,10 @@ def parse_json(text: str):
         raise
 
 
-def ask_json(system: str, user: str, images: list[str] | None = None, temperature: float = 0.8):
+def ask_json(system: str, user: str, images: list[str] | None = None, temperature: float = 0.8, forte: bool = False):
     last = None
     for _ in range(2):
-        txt = ask(system, user, images, json_mode=True, temperature=temperature)
+        txt = ask(system, user, images, json_mode=True, temperature=temperature, forte=forte)
         try:
             return parse_json(txt)
         except (json.JSONDecodeError, ValueError) as e:

@@ -160,13 +160,9 @@ jobs:
           key: kokoro-pt-v1
       - name: dependências
         run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
           sudo apt-get install -y -q ffmpeg espeak-ng >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg espeak-ng >/dev/null)
           pip install -q pillow "opencv-python-headless<5" numpy requests edge-tts
-          if [ ! -x /opt/kokoro/bin/python ]; then
-            sudo python3 -m venv /opt/kokoro && sudo chown -R $USER /opt/kokoro
-            /opt/kokoro/bin/pip install -q --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-            /opt/kokoro/bin/pip install -q --no-cache-dir "kokoro>=0.9.4" soundfile numpy
-          fi
       - name: edita, revisa e posta
         run: python cortes/run.py produzir
       - name: guarda o estado
