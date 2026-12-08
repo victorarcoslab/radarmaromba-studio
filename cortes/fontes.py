@@ -63,7 +63,7 @@ def detalhes(vid: str) -> dict | None:
 def baixar_audio(vid: str) -> bool:
     """Áudio mais leve do vídeo inteiro, para a transcrição com tempo por palavra (feita na nuvem)."""
     out = BAIXADOS / f"audio_{vid}.m4a"
-    r = sh([sys.executable, "-m", "yt_dlp", *JS, "-f", "wa[ext=m4a]/wa/ba", "--no-warnings", "--no-part", "--ffmpeg-location", ffmpeg_bin(),
+    r = sh([sys.executable, "-m", "yt_dlp", *JS, "-f", "wa[language^=pt][ext=m4a]/wa[language^=pt]/wa[format_note*=original]/wa[ext=m4a]/wa/ba", "--no-warnings", "--no-part", "--ffmpeg-location", ffmpeg_bin(),
             "-o", str(out), f"https://www.youtube.com/watch?v={vid}"], timeout=1800, check=False)
     if r.returncode != 0 or not out.exists() or out.stat().st_size < 100_000:
         for f in BAIXADOS.glob(f"audio_{vid}*"):
@@ -83,7 +83,7 @@ def coletar() -> None:
             v = vistos.get(vid)
             if v and v.get("refeito") != rf.get("n"):
                 v.update(status="novo", refeito=rf.get("n")); v.pop("tentativas", None)
-                fila = [c for c in fila if c.get("video") != vid or c.get("status") == "postado"]
+                fila = [c for c in fila if c.get("video") != vid or (c.get("status") == "postado" and not rf.get("tudo"))]
                 log(f"[fontes] {vid}: volta para a fila a pedido (refazer {rf.get('n')})")
         gravar("fila.json", fila); gravar("vistos.json", vistos)
     limite = agora() - timedelta(hours=CFG["idade_max_h"])

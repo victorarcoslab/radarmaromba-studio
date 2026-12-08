@@ -76,7 +76,7 @@
     "longo": 5
   },
   "por_video": {
-    "short": 1,
+    "short": 2,
     "longo": 2
   },
   "horarios_brt": {
@@ -126,5 +126,15 @@
     "Gorgonoid": "PLRijVP1_rYtM",
     "Paulo Muzy": "PLbO_pcqDyjWg",
     "Shorts": "PLfsyxEcR4fng"
+  },
+  "refazer": {
+    "n": 2,
+    "tudo": true,
+    "videos": [
+      "8BzB-X96y5U",
+      "XWGPBjVSsXs",
+      "AllW93Ftug0",
+      "LdYiFVelWEw"
+    ]
   }
 }

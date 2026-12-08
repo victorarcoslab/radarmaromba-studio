@@ -17,6 +17,15 @@ def transcrever(audio: Path) -> list[dict]:
     import subprocess, numpy as np
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(audio), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
     onda = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
+    # trava de idioma: se a faixa baixada não for a fala original em português (ex.: dublagem automática), não transcreve
+    try:
+        meio = len(onda) // 2
+        idioma, prob, _ = _modelo.detect_language(onda[max(0, meio - 16000 * 15): meio + 16000 * 15])
+        if idioma != "pt" and prob >= 0.6:
+            log(f"[transcrever] {audio.name}: áudio em '{idioma}' ({prob:.2f}), não é a faixa original em português; vídeo pulado")
+            return []
+    except Exception as e:
+        log(f"[transcrever] conferência de idioma indisponível ({str(e)[:80]})")
     segs, info = _modelo.transcribe(onda, language="pt", beam_size=1, word_timestamps=True, vad_filter=True,
                                     condition_on_previous_text=False)
     out = []

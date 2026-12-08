@@ -169,7 +169,7 @@ def _tempos(palavras: list[dict], i0: int, i1: int, dur: float) -> tuple[float, 
     return round(a, 2), round(min(dur, max(fim_pal + 0.12, min(prox - 0.05, fim_pal + 0.45))), 2)
 
 
-def afinar(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None:
+def afinar(m: dict, palavras: list[dict], lim: dict, dur: float, dica: str = "") -> dict | None:
     """Segunda passada só nas bordas: o Gemini vê as palavras numeradas em volta do início e do fim e crava a palavra exata.
     Devolve o momento ajustado, ou None se não existe corte limpo (ou se o tamanho sai do limite)."""
     ts = [p["t"] for p in palavras]
@@ -183,7 +183,8 @@ def afinar(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None:
     user = (f"ASSUNTO DO CORTE: {m.get('assunto', '')}. {m.get('abre_como', '')} {m.get('fecha_como', '')}\n"
             f"INÍCIO ATUAL: palavra {i0}. FIM ATUAL: palavra {i1}. Tamanho permitido do corte: {lim['min_s']} a {lim['max_s']} segundos "
             f"(hoje tem {m['fim'] - m['inicio']:.0f} s; cada 10 palavras valem uns 4 s).\n\n"
-            f"JANELA DO INÍCIO:\n{num(ja, jb)}\n\nJANELA DO FIM:\n{num(ka, kb)}")
+            f"JANELA DO INÍCIO:\n{num(ja, jb)}\n\nJANELA DO FIM:\n{num(ka, kb)}"
+            + (f"\n\nO REVISOR REPROVOU O CORTE ATUAL POR ISTO (corrija exatamente esse ponto): {dica}" if dica else ""))
     try:
         r = ask_json(AFINAR, user, temperature=0.1)
         if r.get("ok") is False:
@@ -207,13 +208,15 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
     """Devolve os momentos escolhidos (tipo short/longo) de um vídeo novo."""
     s, l = CFG["short"], CFG["longo"]
     sistema = SISTEMA.format(canal=CFG["canal"]["nome"], tema=CFG["canal"]["tema"], publico=CFG["canal"]["publico"], fontes=", ".join(f["nome"] for f in CFG["fontes"]),
-                             n_short=CFG["por_video"]["short"] + 1, n_longo=CFG["por_video"]["longo"] + 1,
+                             n_short=CFG["por_video"]["short"] + 2, n_longo=CFG["por_video"]["longo"] + 1,
                              smin=s["min_s"] + 4, smax=s["max_s"] - 6, lmin=l["min_s"] + 20, lmax=l["max_s"] - 30)
     user = (f"VÍDEO: {video['titulo']}\nCANAL: {video['fonte']['nome']}\nDURAÇÃO: {video['duracao']} s\n"
             f"ASSUNTOS QUE O NOSSO CANAL JÁ POSTOU NOS ÚLTIMOS DIAS (não repetir): {'; '.join(assuntos_recentes[-40:]) or 'nenhum'}\n\n"
             "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; pode ter erros de nome):\n"
             + transcricao(video["palavras"]))
     d = ask_json(sistema, user, temperature=0.6)
+    if isinstance(d, list):                                 # às vezes o Gemini devolve a lista direto
+        d = next((x for x in d if isinstance(x, dict) and ("shorts" in x or "longos" in x)), {"shorts": [x for x in d if isinstance(x, dict)]})
     if str(d.get("terceiros") or "").strip():
         log(f"[escolher] {video['id']}: pulado, programa de terceiros ({str(d['terceiros'])[:60]})")
         return []
@@ -237,10 +240,27 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
             c = {**m, "tipo": tipo, "clip": f"{video['id']}_{tipo[0]}{len(usados) + 1}", "video": video["id"], "video_titulo": video["titulo"],
                  "fonte": video["fonte"]["nome"], "fonte_arroba": video["fonte"].get("arroba", ""), "palavras": pal, "antes": antes, "depois": depois,
                  "publicado": video["publicado"], "status": "novo"}
-            ok, _ = revisar.revisar(c)                                        # o revisor barra ANTES de gastar download no PC
+            ok, motivo = revisar.revisar(c)                                   # o revisor barra ANTES de gastar download no PC
+            if not ok and motivo.startswith("corte impreciso"):               # 2a chance: refaz as bordas com o que o revisor apontou
+                m2 = afinar(m, video["palavras"], lim, video["duracao"], dica=motivo[17:300])
+                if m2 and (m2["inicio"], m2["fim"]) != (m["inicio"], m["fim"]) and not any(m2["inicio"] < u["fim"] and u["inicio"] < m2["fim"] for u in usados + out):
+                    m = m2
+                    c.update(m, palavras=[{"t": round(p["t"] - m["inicio"], 2), "w": p["w"]} for p in video["palavras"] if m["inicio"] - 0.05 <= p["t"] <= m["fim"]],
+                             antes=" ".join(p["w"] for p in video["palavras"] if m["inicio"] - 25 <= p["t"] < m["inicio"] - 0.05),
+                             depois=" ".join(p["w"] for p in video["palavras"] if m["fim"] < p["t"] <= m["fim"] + 25))
+                    ok, motivo = revisar.revisar(c)
             if not ok:
                 continue
             c["revisado"] = True
+            if video.get("audio"):                                            # legenda: modelo grande + conferência ouvindo o áudio
+                try:
+                    import legendas
+                    pf = legendas.conferir_com_audio(legendas.fino(video["audio"], c["inicio"], c["fim"]), video["audio"])
+                    if len(pf) >= 0.6 * len(c["palavras"]):
+                        c["palavras"] = [{"t": round(max(0.0, p["t"] - c["inicio"]), 2), "w": p["w"]} for p in pf]
+                        c["legenda"] = "conferida"
+                except Exception as e:
+                    log(f"[legendas] {c['clip']}: ficou a transcrição simples ({str(e)[:120]})")
             usados.append(c)
         out.extend(usados)
     log(f"[escolher] {video['id']}: {sum(1 for o in out if o['tipo'] == 'short')} shorts, {sum(1 for o in out if o['tipo'] == 'longo')} longos")

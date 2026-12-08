@@ -17,6 +17,8 @@ def produzir() -> None:
     fila = ler("fila.json", [])
     postados = ler("postados.json", [])
     saida = DATA / "amostras"; saida.mkdir(exist_ok=True)
+    if publicar_de_verdade() and publicar.pronto():
+        publicar.sincronizar(postados); gravar("postados.json", postados)
     feitos = 0
     for c in fila:
         if c["status"] != "baixado":
@@ -27,6 +29,8 @@ def produzir() -> None:
             c["tentativas"] = c.get("tentativas", 0) + 1
             continue
         try:
+            if c.get("legenda") != "conferida":                  # legenda sem conferência com o áudio não vai ao ar
+                c.update(status="reprovado", motivo="legenda não conferida com o áudio"); gravar("fila.json", fila); continue
             if not c.get("revisado"):                            # o revisor normalmente já passou na etapa escolher
                 ok, motivo = revisar.revisar(c)
                 if not ok:
@@ -42,14 +46,14 @@ def produzir() -> None:
                 c.update(status="reprovado", motivo=f"duração final {info['duracao']} s fora do limite"); continue
             shutil.copy(info["capa"], saida / f"{c['clip']}.jpg")       # a capa fica no estado para conferência
             c["duracao_final"] = info["duracao"]
+            if os.environ.get("AMOSTRAS") == "1":                # vídeo reduzido para conferência no ramo `amostras`
+                am = HERE / "saida"; am.mkdir(exist_ok=True)
+                sh(["ffmpeg", "-y", "-loglevel", "error", "-i", info["video"], "-vf", "scale=-2:640" if c["tipo"] == "short" else "scale=-2:480",
+                    "-t", "100", "-c:v", "libx264", "-preset", "veryfast", "-crf", "31", "-c:a", "aac", "-b:a", "48k", am / f"{c['clip']}.mp4"])
+                shutil.copy(info["capa"], am / f"{c['clip']}.jpg")
+                (am / f"{c['clip']}.json").write_text(json.dumps(c, ensure_ascii=False, indent=1), encoding="utf-8")
             if not publicar_de_verdade() or not publicar.pronto():
                 c.update(status="pronto", pronto_em=iso(agora()))
-                if os.environ.get("AMOSTRAS") == "1":            # ensaio: vídeo reduzido para conferência no ramo `amostras`
-                    am = HERE / "saida"; am.mkdir(exist_ok=True)
-                    sh(["ffmpeg", "-y", "-loglevel", "error", "-i", info["video"], "-vf", "scale=-2:720" if c["tipo"] == "short" else "scale=-2:540",
-                        "-t", "150", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-c:a", "aac", "-b:a", "64k", am / f"{c['clip']}.mp4"])
-                    shutil.copy(info["capa"], am / f"{c['clip']}.jpg")
-                    (am / f"{c['clip']}.json").write_text(json.dumps({k: v for k, v in c.items() if k != "palavras"}, ensure_ascii=False, indent=1), encoding="utf-8")
                 log(f"[produzir] {c['clip']} pronto (ensaio, não postado): {c['titulo']}")
             else:
                 quando = publicar.proximo_horario(c["tipo"], postados)
@@ -98,7 +102,7 @@ def escolher_etapa() -> None:
         try:
             palavras = transcrever.transcrever(audio)
             video = {"id": vid, "titulo": v.get("titulo", ""), "duracao": v.get("duracao", 0), "publicado": v["publicado"],
-                     "fonte": fontes.get(v.get("fonte_id"), {"nome": v.get("fonte", ""), "arroba": ""}), "palavras": palavras}
+                     "fonte": fontes.get(v.get("fonte_id"), {"nome": v.get("fonte", ""), "arroba": ""}), "palavras": palavras, "audio": audio}
             if len(palavras) < 200:
                 v.update(status="pulado", motivo="quase sem fala")
             else:

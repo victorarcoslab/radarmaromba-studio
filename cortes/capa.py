@@ -48,7 +48,7 @@ def _amostras(video: str, ini: float, fim: float, alvo: float) -> list[dict]:
         area = (fs[0][2] * fs[0][3]) / (fr.shape[0] * fr.shape[1]) if fs else 0
         perto = 1.25 if abs(t - alvo) <= 1.5 else 1.0
         hist = cv2.normalize(cv2.calcHist([cv2.resize(fr, (160, 90))], [0, 1, 2], None, [8, 8, 8], [0, 256] * 3), None).flatten()
-        cands.append({"t": t, "fr": fr, "rosto": fs[0] if fs else None, "nota": (area * 40 + 0.2) * min(nit, 400) * perto, "hist": hist})
+        cands.append({"t": t, "fr": fr, "n_rostos": len(fs), "rosto": fs[0] if fs else None, "nota": (area * 40 + 0.2) * min(nit, 400) * perto, "hist": hist})
     return cands
 
 
@@ -97,7 +97,7 @@ def escolher_quadros(video: str, ini: float, fim: float, alvo: float, m: dict | 
             r = ask_json("Você escolhe a foto da capa (thumbnail) de um vídeo de musculação e fitness no YouTube. Responda só JSON.",
                          f"A imagem é uma folha com quadros numerados do próprio vídeo. Título: {m.get('titulo', '')}. Texto grande da capa: {texto}. "
                          f"Quem fala: {m.get('fonte', '')}. Assunto: {m.get('assunto', '')}.\n"
-                         "1) principal: o número do quadro em que QUEM FALA aparece de frente, com o rosto nítido, olhos abertos e a expressão mais forte "
+                         "1) principal: o número do quadro em que QUEM FALA aparece SOZINHO (nunca tela dividida com outra pessoa nem vídeo exibido) e de frente, com o rosto nítido, olhos abertos e a expressão mais forte "
                          "e que combina com o título (indignado, irônico, sério, rindo...). Nunca escolha boca torta no meio de uma sílaba, olho fechado, "
                          "rosto cortado, borrado ou coberto por texto.\n"
                          "2) secundario: o número de um quadro que mostra OUTRA pessoa ou a imagem do assunto de que se fala (vídeo exibido, notícia, foto), "
@@ -110,7 +110,11 @@ def escolher_quadros(video: str, ini: float, fim: float, alvo: float, m: dict | 
                 sec = todos[j - 1]
         except Exception as e:
             print(f"[capa] Gemini não escolheu o quadro ({str(e)[:120]}); vale a medida", flush=True)
+    _ALT[:] = [c for c in finalistas if c is not main and c.get("n_rostos") == 1]   # reservas: só quadros com um rosto só
     return main, sec
+
+
+_ALT: list = []
 
 
 def de_terceiros(video: str) -> str:
@@ -193,6 +197,8 @@ def linhas_texto(img: Image.Image, linhas: list[list[dict]], larg_max: int, y_ba
     """Desenha as linhas enormes (de baixo para cima a partir de y_base). Devolve o y do topo do bloco."""
     d = ImageDraw.Draw(img)
     linhas = _duas_linhas(linhas, larg_max, tam_max)
+    if len(linhas) >= 2:
+        tam_max = int(tam_max * 0.84)                       # bloco de 2 linhas não passa de ~45% da altura
     y = y_base
     for segs in reversed(linhas):
         texto = " ".join(s["t"] for s in segs)
@@ -288,13 +294,14 @@ def _legenda(img: Image.Image, texto: str, cx: int, y: int, tam: int, larg_max: 
     while tam > 20 and _fonte(EXTRA, tam).getlength(texto) > larg_max:
         tam -= 2
     f = _fonte(EXTRA, tam)
-    d.text((cx - f.getlength(texto) / 2, y), texto, font=f, fill=(255, 255, 255), stroke_width=max(4, tam // 7), stroke_fill=(0, 0, 0))
+    x = min(max(14, cx - f.getlength(texto) / 2), img.width - f.getlength(texto) - 14)
+    d.text((x, y), texto, font=f, fill=(255, 255, 255), stroke_width=max(4, tam // 7), stroke_fill=(0, 0, 0))
 
 
 def _monta_longo(main: dict, sec: dict | None, m: dict) -> Image.Image:
     W, H = 1280, 720
     if sec is not None:
-        img = recorte(main, W, H, 0.72, 0.34, 0.56)
+        img = recorte(main, W, H, 0.72, 0.29, 0.50)
         iw, ih = 470, 290
         box = recorte(sec, iw, ih, 0.5, 0.45, 0.6)
         mask = Image.new("L", (iw, ih), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, iw, ih), 22, fill=255)
@@ -309,7 +316,7 @@ def _monta_longo(main: dict, sec: dict | None, m: dict) -> Image.Image:
         seta(img, (x0 + iw + 8, y0 + 60), (x0 + iw + 190, y0 + 150), curva=-0.42, esp=24)
     else:
         # só quem fala: rosto bem grande à direita, fala curta no topo esquerdo com a seta apontando para o rosto
-        img = recorte(main, W, H, 0.66, 0.35, 0.62)
+        img = recorte(main, W, H, 0.66, 0.29, 0.52)
         if m.get("capa_legenda"):
             _legenda(img, m["capa_legenda"], 300, 44, 52, 560)
             seta(img, (300, 130), (500, 250), curva=0.38, esp=24)
@@ -328,7 +335,9 @@ def revisao_visual(arquivo: str, m: dict) -> tuple[bool, str]:
                      f"a frase pequena \"{m.get('capa_legenda', '')}\" inteira no topo; uma seta vermelha; e, às vezes, um quadro menor com outra imagem do vídeo.\n"
                      "Reprove (ok=false) se: algum texto está cortado na borda ou ilegível; o texto grande cobre os olhos de quem fala; o rosto principal está "
                      "pequeno, cortado, borrado, de olhos fechados ou não aparece; há área grande vazia/lisa/cinza sem conteúdo; o quadro menor é ilegível, "
-                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou está por cima do rosto; a imagem parece montagem quebrada.\n"
+                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou está por cima do rosto; a imagem parece montagem quebrada; "
+                     "o rosto em destaque é de outra pessoa (tela dividida, vídeo exibido) e não de quem fala. A frase do topo repetir palavras do texto "
+                     "grande NÃO é defeito. Texto grande sobre o queixo ou a boca é aceitável; sobre os olhos, não.\n"
                      'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1)
         return (r.get("ok") is not False), ("quadro" if r.get("quadro_menor_ruim") else "") + " " + str(r.get("defeitos", ""))[:160]
     except Exception as e:
@@ -342,6 +351,12 @@ def capa_longo(video: str, m: dict, out: str, ini: float, fim: float) -> str:
     if not ok and sec is not None:                         # 2a tentativa: layout simples, só o rosto grande de quem fala
         print(f"[capa] revisão visual reprovou ({motivo.strip()}); refaz sem o quadro menor", flush=True)
         _monta_longo(main, None, m).save(out, quality=92)
+        ok, motivo = revisao_visual(out, m)
+    for alt in list(_ALT)[:3]:                                # ainda ruim: tenta outros quadros em que só quem fala aparece
+        if ok:
+            break
+        print(f"[capa] revisão visual reprovou ({motivo.strip()}); tenta outro quadro", flush=True)
+        _monta_longo(alt, None, m).save(out, quality=92)
         ok, motivo = revisao_visual(out, m)
     m["capa_revisao"] = ("ok" if ok else "REPROVADA: " + motivo.strip())
     if not ok:
