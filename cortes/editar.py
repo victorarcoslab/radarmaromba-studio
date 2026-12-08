@@ -1,5 +1,5 @@
 """Edição transformadora de um trecho baixado: corta silêncios (jump cuts), alterna zooms no rosto, legenda animada
-palavra a palavra, faixa de contexto, crédito da fonte, abertura com gancho narrado por nós e cartão final.
+palavra a palavra, faixa de contexto, crédito da fonte, cartão final. Sem abertura narrada: começa direto na fala.
 Short = 1080x1920 recortado no rosto; longo = 1920x1080."""
 from __future__ import annotations
 import json, re, statistics
@@ -8,7 +8,6 @@ import cv2
 from PIL import Image, ImageDraw, ImageFont
 from comum import CFG, WORK, FONTES_DIR, log, sh
 import capa as K
-from narrar import narrar
 
 FPS = 30
 ENC = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS), "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "160k"]
@@ -254,6 +253,7 @@ def editar(c: dict, src: Path) -> dict:
     corpo = wd / "corpo.mp4"
     sh(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", wd / "lista.txt", "-c", "copy", corpo])
     total = duracao(corpo)
+    log(f"[editar] {c['clip']}: corpo de {total:.0f} s em {len(segs)} pedaços; montando")
     # 2) legenda no tempo novo
     pal = []
     for p in pal_src:
@@ -265,24 +265,18 @@ def editar(c: dict, src: Path) -> dict:
     # 3) capa / cartão de abertura + gancho narrado
     capa = wd / "capa.jpg"
     K.capa_longo(str(src), c, str(capa), a, b)
-    abre_img = capa
-    if curto:
-        abre_img = wd / "abertura.jpg"
-        K.cartao_short(str(src), c, str(abre_img), a, b)
-    voz = narrar(c["gancho"], wd / "gancho.wav")
-    d_abre = (duracao(voz) + 0.35) if voz else 2.6
-    still_video(abre_img, voz, d_abre, wd / "abre.mp4", ow, oh, True)
+    d_abre = 0.0                                             # sem abertura narrada: o vídeo começa direto na fala (pedido do Victor, 08/12)
     cartao_final(c, wd / "final.jpg")
     still_video(wd / "final.jpg", None, 2.2 if curto else 4.0, wd / "fim.mp4", ow, oh, False)
     # 4) montagem final: abertura + corpo (legenda + faixa) + cartão final, áudio nivelado
     final = wd / f"{c['clip']}.mp4"
-    fc = ("[1:v][3:v]overlay=0:0,ass=legenda.ass:fontsdir=fontes[b];"
-          "[0:v][0:a][b][1:a][2:v][2:a]concat=n=3:v=1:a=1[v][a0];[a0]loudnorm=I=-14:TP=-1.5:LRA=11[a]")
+    fc = ("[0:v][2:v]overlay=0:0,ass=legenda.ass:fontsdir=fontes[b];"
+          "[b][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a0];[a0]loudnorm=I=-14:TP=-1.5:LRA=11[a]")
     link = wd / "fontes"
     if not link.exists():
         link.symlink_to(FONTES_DIR, target_is_directory=True)
     import subprocess
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "abre.mp4", "-i", "corpo.mp4", "-i", "fim.mp4", "-i", "sobre.png",
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "corpo.mp4", "-i", "fim.mp4", "-i", "sobre.png",
                         "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-preset", "veryfast" if not curto else "medium",
                         "-crf", "20", "-movflags", "+faststart", *ENC, final.name], cwd=wd, capture_output=True, text=True)
     if r.returncode != 0:

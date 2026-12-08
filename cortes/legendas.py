@@ -57,6 +57,33 @@ linhas; não mova palavras de uma linha para outra; mantenha a pontuação natur
 JSON: {"linhas": {"3": "texto corrigido da linha 3", "7": "..."}}"""
 
 
+def _n(s: str) -> str:
+    import re
+    return " ".join(re.sub(r"[^\wà-úÀ-Ú ]", " ", s.lower()).split())
+
+
+def _conservadora(orig: str, nova: str, vizinhas: str) -> bool:
+    """Só aceita correção pequena: troca de palavra ou nome. Reescrita, corte ou texto puxado da linha vizinha fica de fora
+    (o whisper grande já acerta a frase; o Gemini só serve para nome próprio e palavra trocada)."""
+    import difflib
+    a, b = _n(orig).split(), _n(nova).split()
+    if not b or abs(len(a) - len(b)) > 2:
+        return False
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    iguais = sum(x.size for x in sm.get_matching_blocks())
+    if iguais < 0.7 * len(a):
+        return False
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():                 # palavras novas que já estão na linha vizinha = texto arrastado
+        if tag in ("insert", "replace") and j2 - j1 >= 2 and " ".join(b[j1:j2]) in vizinhas:
+            return False
+        borda = i1 == 0 or i2 == len(a)
+        if tag in ("insert", "delete") and (borda or (i2 - i1) + (j2 - j1) > 1):   # nada entra ou sai nas pontas da linha
+            return False
+        if tag == "replace" and abs((i2 - i1) - (j2 - j1)) > 1:
+            return False
+    return True
+
+
 def _linhas(palavras: list[dict], n: int = 9) -> list[list[dict]]:
     out, g = [], []
     for p in palavras:
@@ -76,7 +103,7 @@ def conferir_com_audio(palavras: list[dict], audio: Path, bloco_s: float = 240.0
     from llm import ask_json
     WORK.mkdir(parents=True, exist_ok=True)
     linhas = _linhas(palavras)
-    novas, trocas, i = [], 0, 0
+    novas, trocas, recusadas, i = [], 0, 0, 0
     while i < len(linhas):
         j = i
         while j < len(linhas) and linhas[j][-1]["t"] - linhas[i][0]["t"] < bloco_s:
@@ -88,13 +115,15 @@ def conferir_com_audio(palavras: list[dict], audio: Path, bloco_s: float = 240.0
         try:
             subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.2f}", "-t", f"{b - a:.2f}", "-i", str(audio), "-ac", "1", "-ar", "16000", "-b:a", "40k", str(mp3)], check=True)
             user = "TRANSCRIÇÃO AUTOMÁTICA (nomes que costumam aparecer: " + VOCAB + ")\n" + "\n".join(f"{k + 1}: {' '.join(p['w'] for p in l)}" for k, l in enumerate(bloco))
-            corr = (ask_json(SIS, user, images=[str(mp3)], temperature=0.0) or {}).get("linhas") or {}
+            corr = (ask_json(SIS, user, images=[str(mp3)], temperature=0.0, forte=True) or {}).get("linhas") or {}
         except Exception as e:
             log(f"[legendas] conferência com áudio indisponível ({str(e)[:100]}); fica a transcrição do whisper")
         for k, l in enumerate(bloco):
             txt = str(corr.get(str(k + 1), "")).strip()
             orig = " ".join(p["w"] for p in l)
-            if not txt or txt == orig or not (0.6 <= len(txt) / max(1, len(orig)) <= 1.6):
+            viz = " ".join(_n(" ".join(p["w"] for p in bloco[q])) for q in (k - 1, k + 1) if 0 <= q < len(bloco))
+            if not txt or txt == orig or not _conservadora(orig, txt, viz):
+                recusadas += bool(txt and txt != orig)
                 novas.extend(l); continue
             ws = txt.split()
             t0 = l[0]["t"]; t1 = l[-1].get("f", l[-1]["t"] + 0.5)
@@ -107,5 +136,5 @@ def conferir_com_audio(palavras: list[dict], audio: Path, bloco_s: float = 240.0
                     novas.append({"t": round(ini, 2), "f": round(t0 + (t1 - t0) * ac / tot, 2), "w": w})
             trocas += 1
         i = j
-    log(f"[legendas] {len(linhas)} linhas conferidas com o áudio, {trocas} corrigidas")
+    log(f"[legendas] {len(linhas)} linhas conferidas com o áudio, {trocas} corrigidas, {recusadas} correções recusadas por mexerem demais")
     return novas
