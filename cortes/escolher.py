@@ -226,8 +226,24 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
         return []
     import revisar
     out = []
-    for tipo, chave, lim in (("short", "shorts", s), ("longo", "longos", l)):
+    for tipo, chave, lim in (("short", "shorts", s), ("longo", "longos", l), ("longo", "longos2", l)):
+        if chave == "longos2":                                # nenhum longo passou: pede de novo, só longos, em outros blocos
+            if any(o["tipo"] == "longo" for o in out) or video["duracao"] < 480:
+                break
+            try:
+                d2 = ask_json(sistema, user + "\n\nATENÇÃO: nesta resposta devolva \"shorts\": [] e SOMENTE \"longos\": 3 blocos DIFERENTES entre si, "
+                              f"cada um de {l['min_s'] + 20} a {l['max_s'] - 30} segundos, cada um com um assunto completo do tema do canal. Comece cada bloco na frase "
+                              "que abre o assunto (uma pergunta ou a apresentação do tema) e termine numa frase de conclusão, com ponto final, "
+                              "nunca numa palavra solta. Prefira blocos que fecham bem a ideia aos mais chamativos.", temperature=0.4)
+                if isinstance(d2, list):
+                    d2 = next((x for x in d2 if isinstance(x, dict) and "longos" in x), {})
+                d = {"longos2": d2.get("longos") or []}
+                log(f"[escolher] {video['id']}: 2o pedido de longos trouxe {len(d['longos2'])}")
+            except Exception as e:
+                log(f"[escolher] {video['id']}: 2o pedido de longos falhou ({str(e)[:100]})")
+                break
         bons = [x for x in (_ajusta(m, video["palavras"], lim, video["duracao"]) for m in (d.get(chave) or []) if isinstance(m, dict)) if x]
+        log(f"[escolher] {video['id']}: {chave} propostos {len(d.get(chave) or [])}, no tamanho {len(bons)}")
         bons.sort(key=lambda x: (-int(x["preciso"]), -x["nota"]))
         usados = []
         for m in bons:
@@ -245,7 +261,9 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
                  "fonte": video["fonte"]["nome"], "fonte_arroba": video["fonte"].get("arroba", ""), "palavras": pal, "antes": antes, "depois": depois,
                  "publicado": video["publicado"], "status": "novo"}
             ok, motivo = revisar.revisar(c)                                   # o revisor barra ANTES de gastar download no PC
-            if not ok and motivo.startswith("corte impreciso"):               # 2a chance: refaz as bordas com o que o revisor apontou
+            for _ in range(3 if tipo == "longo" else 1):                      # refaz as bordas com o que o revisor apontou (longo: até 3 vezes)
+                if ok or not motivo.startswith("corte impreciso"):
+                    break
                 m2 = afinar(m, video["palavras"], lim, video["duracao"], dica=motivo[17:300])
                 if m2 and (m2["inicio"], m2["fim"]) != (m["inicio"], m["fim"]) and not any(m2["inicio"] < u["fim"] and u["inicio"] < m2["fim"] for u in usados + out):
                     m = m2
@@ -253,6 +271,8 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
                              antes=" ".join(p["w"] for p in video["palavras"] if m["inicio"] - 25 <= p["t"] < m["inicio"] - 0.05),
                              depois=" ".join(p["w"] for p in video["palavras"] if m["fim"] < p["t"] <= m["fim"] + 25))
                     ok, motivo = revisar.revisar(c)
+                else:
+                    break
             if not ok:
                 continue
             c["revisado"] = True
