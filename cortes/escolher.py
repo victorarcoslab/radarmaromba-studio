@@ -38,12 +38,16 @@ REGRAS QUE NÃO PODEM SER QUEBRADAS
    mentalidade, bastidores, histórias, competições, opiniões e resenha entre eles.
 10. Título e capa não prometem resultado ("perca 10 kg", "cresça em 30 dias") nem dão diagnóstico. Sem humilhar o corpo
    de ninguém.
+11. FORA DO TEMA. O canal é só de {tema}. Se o vídeo inteiro trata de outra coisa (futebol, carros, política, games,
+   fofoca sem relação com treino, vlog de viagem ou de compras), devolva shorts e longos vazios. Num vídeo misto, escolha
+   só os trechos do tema.
 
 O QUE ENTREGAR (JSON)
 {{"terceiros": "" (ou o nome do veículo), "mapa": [{{"assunto": "...", "inicio": 0, "fim": 0}}, ...], "shorts": [MOMENTO...], "longos": [MOMENTO...]}}
 - shorts: até {n_short} momentos de {smin} a {smax} segundos, os mais fortes (frase de impacto, virada, dado surpreendente).
-- longos: até {n_longo} momentos de {lmin} a {lmax} segundos (um bloco inteiro sobre um assunto só). Se o vídeo não tiver um
-  bloco assim, devolva lista vazia.
+- longos: até {n_longo} momentos de {lmin} a {lmax} segundos (um bloco inteiro sobre um assunto só, do começo ao fim da explicação).
+  Os longos são o principal do canal: use o "mapa" e, em todo vídeo com mais de 8 minutos, entregue pelo menos 1 longo com o
+  assunto mais forte. Só devolva lista vazia se nenhum assunto do tema durar {lmin} segundos.
 MOMENTO = {{
  "inicio": 123.4, "fim": 178.9,
  "primeira_frase": "as 6 a 8 primeiras palavras do momento, copiadas EXATAMENTE da transcrição",
@@ -54,7 +58,7 @@ MOMENTO = {{
  "gancho": "1 ou 2 frases (até 30 palavras no Short, até 45 no longo) que o NOSSO narrador fala antes do corte, dando o contexto que falta e a pergunta que o trecho responde. Sem repetir a fala.",
  "contexto": "legenda fixa curta no topo do vídeo, até 6 palavras",
  "capa_linhas": [[{{"t": "PALAVRAS", "cor": "branco|amarelo|vermelho"}}, ...], ...]  (1 ou 2 linhas ENORMES, no máximo 5 palavras no total, 2 cores por linha no máximo; a palavra mais forte em amarelo ou vermelho),
- "capa_legenda": "frase curta de até 5 palavras dita no trecho, para o balão pequeno do topo (cópia fiel)",
+ "capa_legenda": "frase curta e COMPLETA de 2 a 5 palavras dita no trecho, que faça sentido sozinha (nunca cortada no meio), para o balão pequeno do topo",
  "capa_tempo": segundo do trecho em que quem fala está com a expressão mais forte,
  "descricao": "2 a 3 frases neutras resumindo o que é dito",
  "tags": ["8 a 12 tags"],
@@ -140,7 +144,7 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
         ct = a + d / 2
     return {"inicio": round(a, 2), "fim": round(b, 2), "nota": float(m.get("nota", 5) or 5), "titulo": str(m["titulo"]).strip()[:95],
             "gancho": str(m["gancho"]).strip(), "contexto": str(m.get("contexto", "")).strip()[:48], "capa_linhas": ok,
-            "capa_legenda": str(m.get("capa_legenda", "")).strip()[:40], "capa_tempo": round(min(max(ct, a), b) - a, 2),
+            "capa_legenda": " ".join(str(m.get("capa_legenda", "")).split()[:6])[:44], "capa_tempo": round(min(max(ct, a), b) - a, 2),
             "descricao": str(m.get("descricao", "")).strip(), "tags": [str(t)[:30] for t in (m.get("tags") or [])][:12],
             "assunto": str(m.get("assunto", "")).strip(), "preciso": preciso,
             "abre_como": str(m.get("abre_como", "")).strip(), "fecha_como": str(m.get("fecha_como", "")).strip()}

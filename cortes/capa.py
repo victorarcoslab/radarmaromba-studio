@@ -162,6 +162,9 @@ def recorte(c: dict, W: int, H: int, fx: float, fy: float, frac_rosto: float) ->
         ch, cw = ch / z, cw / z
         cx, cy = x + w / 2 - (fx - 0.5) * cw, y + h / 2 - (fy - 0.5) * ch
     x0 = min(max(0, cx - cw / 2), iw - cw); y0 = min(max(0, cy - ch / 2), ih - ch)
+    if c["rosto"]:                                          # onde o rosto ficou na imagem final (para a seta apontar para ele)
+        k = W / cw
+        c["rosto_out"] = (int((c["rosto"][0] - x0) * k), int((c["rosto"][1] - y0) * k), int(c["rosto"][2] * k), int(c["rosto"][3] * k))
     im = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch))).resize((W, H), Image.LANCZOS)
     im = ImageEnhance.Color(im).enhance(1.22); im = ImageEnhance.Contrast(im).enhance(1.1)
     return ImageEnhance.Sharpness(im).enhance(1.4)
@@ -313,13 +316,21 @@ def _monta_longo(main: dict, sec: dict | None, m: dict) -> Image.Image:
         ImageDraw.Draw(img).rounded_rectangle((x0 - 6, y0 - 6, x0 + iw + 6, y0 + ih + 6), 26, fill=(255, 255, 255))
         img.paste(box, (x0, y0), mask)
         _legenda(img, m.get("capa_legenda", ""), x0 + iw // 2, 6, 48, iw + 60)
-        seta(img, (x0 + iw + 8, y0 + 60), (x0 + iw + 190, y0 + 150), curva=-0.42, esp=24)
+        r = main.get("rosto_out")
+        px = min(x0 + iw + 190, (r[0] - 34) if r else x0 + iw + 190)          # a ponta para ANTES do rosto, na altura dele
+        py = min(max((r[1] + r[3] // 2) if r else y0 + 150, y0 + 110), y0 + 240)
+        if px >= x0 + iw + 100:
+            seta(img, (x0 + iw + 8, y0 + 60), (px, py), curva=-0.42, esp=24)
     else:
         # só quem fala: rosto bem grande à direita, fala curta no topo esquerdo com a seta apontando para o rosto
         img = recorte(main, W, H, 0.66, 0.29, 0.52)
         if m.get("capa_legenda"):
             _legenda(img, m["capa_legenda"], 300, 44, 52, 560)
-            seta(img, (300, 130), (500, 250), curva=0.38, esp=24)
+            r = main.get("rosto_out")
+            px = (r[0] - 34) if r else 500                               # ponta colada no rosto, sem encostar nele
+            py = min(max((r[1] + r[3] // 2) if r else 250, 190), 330)
+            if px >= 400:
+                seta(img, (290, 152), (min(px, 760), py), curva=0.24, esp=24)
     _degrade(img, int(H * 0.42))
     linhas_texto(img, m["capa_linhas"], W - 40, H - 4, 178)
     return img
@@ -331,11 +342,11 @@ def revisao_visual(arquivo: str, m: dict) -> tuple[bool, str]:
         from llm import ask_json
         texto = " ".join(s["t"] for l in m.get("capa_linhas", []) for s in l)
         r = ask_json("Você é diretor de arte de thumbnails de YouTube (cortes de musculação e fitness). Avalie a imagem pronta com rigor. Responda só JSON.",
-                     f"A capa deveria ter: o rosto de {m.get('fonte', 'quem fala')} grande e nítido; o texto enorme \"{texto}\" inteiro e legível na parte de baixo; "
+                     f"A capa deveria ter: o rosto de quem fala no vídeo grande e nítido (pode ser o dono do canal {m.get('fonte', '')} ou um convidado; NÃO tente reconhecer quem é a pessoa nem reprove por identidade); o texto enorme \"{texto}\" inteiro e legível na parte de baixo; "
                      f"a frase pequena \"{m.get('capa_legenda', '')}\" inteira no topo; uma seta vermelha; e, às vezes, um quadro menor com outra imagem do vídeo.\n"
                      "Reprove (ok=false) se: algum texto está cortado na borda ou ilegível; o texto grande cobre os olhos de quem fala; o rosto principal está "
                      "pequeno, cortado, borrado, de olhos fechados ou não aparece; há área grande vazia/lisa/cinza sem conteúdo; o quadro menor é ilegível, "
-                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou está por cima do rosto; a imagem parece montagem quebrada; "
+                     "confuso ou repete a mesma cena do fundo; a seta aponta para o nada ou cobre olhos, nariz ou boca (ponta perto da lateral do rosto ou do cabelo é o certo, não é defeito); a imagem parece montagem quebrada; "
                      "o rosto em destaque é de outra pessoa (tela dividida, vídeo exibido) e não de quem fala. A frase do topo repetir palavras do texto "
                      "grande NÃO é defeito. Texto grande sobre o queixo ou a boca é aceitável; sobre os olhos, não.\n"
                      'JSON: {"ok": true|false, "quadro_menor_ruim": true|false, "defeitos": "curto"}', images=[arquivo], temperature=0.1)
