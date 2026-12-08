@@ -50,16 +50,36 @@ def trava_canal() -> None:
 
 
 def proximo_horario(tipo: str, postados: list[dict]) -> datetime:
-    """Próximo horário livre do tipo (hora de Brasília), pelo menos 25 min à frente."""
+    """Próximo horário livre do tipo (hora de Brasília), pelo menos 12 min à frente."""
     ocupados = {p["publica_em"] for p in postados if p.get("tipo") == tipo}
     dia = agora().astimezone(BRT).date()
     for d in range(0, 6):
         for hm in CFG["horarios_brt"][tipo]:
             h, m = map(int, hm.split(":"))
             dt = datetime(dia.year, dia.month, dia.day, h, m, tzinfo=BRT) + timedelta(days=d)
-            if dt > agora() + timedelta(minutes=25) and iso(dt) not in ocupados:
+            if dt > agora() + timedelta(minutes=12) and iso(dt) not in ocupados:
                 return dt
     return agora() + timedelta(hours=1)
+
+
+def sincronizar(postados: list[dict]) -> None:
+    """Acerta os horários guardados com o que está de fato no YouTube (vídeo adiantado, publicado à mão ou apagado),
+    para a agenda não reservar horário que já ficou livre."""
+    futuros = [p for p in postados if p.get("youtube_id") and de_iso(p["publica_em"]) > agora() - timedelta(hours=1)]
+    for i in range(0, len(futuros), 50):
+        lote = futuros[i:i + 50]
+        try:
+            itens = requests.get("https://www.googleapis.com/youtube/v3/videos", params={"part": "status", "id": ",".join(p["youtube_id"] for p in lote)},
+                                 headers=_h(), timeout=30).json().get("items", [])
+        except Exception:
+            return
+        real = {v["id"]: v["status"] for v in itens}
+        for p in lote:
+            st = real.get(p["youtube_id"])
+            if st is None or st.get("privacyStatus") == "public" or not st.get("publishAt"):
+                p["publica_em"] = iso(agora() - timedelta(hours=2))          # já no ar (ou removido): o horário antigo fica livre
+            else:
+                p["publica_em"] = iso(de_iso(st["publishAt"].replace(".000Z", "Z").replace(".0Z", "Z")))
 
 
 def descricao(c: dict) -> str:

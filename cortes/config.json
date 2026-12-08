@@ -76,7 +76,7 @@
     "longo": 5
   },
   "por_video": {
-    "short": 1,
+    "short": 2,
     "longo": 2
   },
   "horarios_brt": {
@@ -128,7 +128,8 @@
     "Shorts": "PLfsyxEcR4fng"
   },
   "refazer": {
-    "n": 1,
+    "n": 2,
+    "tudo": true,
     "videos": [
       "8BzB-X96y5U",
       "XWGPBjVSsXs",

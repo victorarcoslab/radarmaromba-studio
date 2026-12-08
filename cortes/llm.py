@@ -53,7 +53,8 @@ def _gemini(model: str, system: str, user: str, images: list[str], json_mode: bo
         raise LLMError("GEMINI_API_KEY missing")
     parts: list[dict] = [{"text": user}]
     for img in images:
-        mime = "image/png" if str(img).lower().endswith(".png") else "image/jpeg"
+        ext = str(img).lower().rsplit(".", 1)[-1]
+        mime = {"png": "image/png", "mp3": "audio/mp3", "wav": "audio/wav", "m4a": "audio/aac"}.get(ext, "image/jpeg")
         parts.append({"inline_data": {"mime_type": mime, "data": base64.b64encode(Path(img).read_bytes()).decode()}})
     body = {
         "system_instruction": {"parts": [{"text": system}]},
