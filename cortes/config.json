@@ -100,13 +100,13 @@
     "h": 1920
   },
   "longo": {
-    "min_s": 300,
+    "min_s": 150,
     "max_s": 840,
     "w": 1920,
     "h": 1080
   },
   "idade_max_h": 40,
-  "videos_por_rodada": 5,
+  "videos_por_rodada": 7,
   "audio_max_s_rodada": 14400,
   "duracao_max_fonte_s": 12600,
   "duracao_min_fonte_s": 240,
