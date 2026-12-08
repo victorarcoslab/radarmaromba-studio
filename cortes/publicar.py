@@ -158,9 +158,13 @@ def retirar() -> None:
             continue
         novo = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids") if k in st}
         novo["privacyStatus"] = "private"
+        novo["publishAt"] = None                               # precisa ir nulo explícito: omitir o campo NÃO limpa a data
         r = requests.put(f"{API}/videos", params={"part": "status"}, headers={**_h(), "Content-Type": "application/json"},
                          json={"id": v["id"], "status": novo}, timeout=60)
         print(f"[retirar] {v['id']}: {'fora da agenda, privado' if r.status_code == 200 else 'falhou ' + str(r.status_code) + ' ' + r.text[:160]}", flush=True)
+    time.sleep(3)
+    for v in requests.get(f"{API}/videos", params={"part": "status", "id": ",".join(ids)}, headers=_h(), timeout=30).json().get("items", []):
+        print(f"[retirar] conferido {v['id']}: {v['status'].get('privacyStatus')}, data {v['status'].get('publishAt') or 'nenhuma'}", flush=True)
 
 
 if __name__ == "__main__":
