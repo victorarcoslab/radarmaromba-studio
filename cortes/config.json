@@ -1,152 +1,145 @@
 {
-  "canal": {
-    "nome": "Radar Maromba",
-    "arroba": "@RadarMarombaCortes",
-    "aviso": "Canal independente de cortes, feito por fãs. Não é canal oficial de nenhum dos criadores que aparecem aqui. Todo vídeo traz o crédito e o link do vídeo completo no canal de origem. Conteúdo de entretenimento e informação, não substitui orientação de médico, nutricionista ou educador físico. Titular do vídeo original: para pedir remoção, comente no vídeo ou use o e-mail da aba Sobre, e o vídeo sai do ar na hora.",
-    "categoria": "17",
-    "idioma": "pt-BR",
-    "tema": "mundo maromba (musculação, fisiculturismo, treino, dieta e bastidores dos influenciadores fitness)",
-    "publico": "brasileiros que treinam e acompanham influenciadores de musculação no YouTube e TikTok",
-    "hashtags": "#cortes #maromba #musculacao",
-    "tags_fixas": [
-      "cortes",
-      "maromba",
-      "musculação",
-      "fisiculturismo"
-    ]
-  },
-  "fontes": [
-    {
-      "id": "UCPX0gLduKAfgr-HJENa7CFw",
-      "nome": "Renato Cariani",
-      "arroba": "@renatocariani",
-      "peso": 3
-    },
-    {
-      "id": "UCEI44xNfQmAukxMf1kW8d5g",
-      "nome": "Toguro",
-      "arroba": "@TOGURO2023",
-      "peso": 3
-    },
-    {
-      "id": "UC-j9NRGq1F0xRA3MIHtV0Vg",
-      "nome": "Mansão Maromba",
-      "arroba": "@Mansãomaromba",
-      "peso": 2
-    },
-    {
-      "id": "UC6gJAnIhDn2Fy_jZfICmgSA",
-      "nome": "Leo Stronda",
-      "arroba": "@leostrondaoficial",
-      "peso": 2
-    },
-    {
-      "id": "UCU_q46MCMEu5l2QdshV0hGQ",
-      "nome": "Rodrigo Góes",
-      "arroba": "@rodrigo",
-      "peso": 2
-    },
-    {
-      "id": "UCDZgRnMZqD1qeWqLCON8PRA",
-      "nome": "Fabio Giga",
-      "arroba": "@FabioGigaPRO",
-      "peso": 2
-    },
-    {
-      "id": "UCd4g7oX49jtbX7rN-wclkJg",
-      "nome": "Laércio Refundini",
-      "arroba": "@laerciorefundini",
-      "peso": 2
-    },
-    {
-      "id": "UCLfCo17TCjx7qf-JMhQioLQ",
-      "nome": "Gorgonoid",
-      "arroba": "@Gorgonoid",
-      "peso": 1
-    },
-    {
-      "id": "UCUOsr03iLj627hJm55cmIPw",
-      "nome": "Paulo Muzy",
-      "arroba": "@PauloMuzy",
-      "peso": 1
-    }
-  ],
-  "por_dia": {
-    "short": 3,
-    "longo": 5
-  },
-  "por_video": {
-    "short": 2,
-    "longo": 2
-  },
-  "horarios_brt": {
-    "short": [
-      "11:45",
-      "17:30",
-      "20:30"
-    ],
-    "longo": [
-      "07:00",
-      "10:30",
-      "13:30",
-      "18:00",
-      "21:00"
-    ]
-  },
-  "short": {
-    "min_s": 28,
-    "max_s": 80,
-    "w": 1080,
-    "h": 1920
-  },
-  "longo": {
-    "min_s": 150,
-    "max_s": 840,
-    "w": 1920,
-    "h": 1080
-  },
-  "idade_max_h": 336,
-  "videos_por_rodada": 7,
-  "audio_max_s_rodada": 14400,
-  "duracao_max_fonte_s": 12600,
-  "duracao_min_fonte_s": 240,
-  "altura_download": 1080,
-  "voz": "pm_alex",
-  "voz_reserva": "pt-BR-AntonioNeural",
-  "nota_minima": 6,
-  "tiktok": false,
-  "playlists": {
-    "Renato Cariani": "PLWgwk4f7lV_U",
-    "Toguro": "PLPHqix90APPY",
-    "Mansão Maromba": "PLYHfiM6wzQqY",
-    "Leo Stronda": "PLB6JBEh7ET78",
-    "Rodrigo Góes": "PLQV1Zd2wFWPg",
-    "Fabio Giga": "PLPQkV_I7yntA",
-    "Laércio Refundini": "PLB1fyfgMAqYw",
-    "Gorgonoid": "PLRijVP1_rYtM",
-    "Paulo Muzy": "PLbO_pcqDyjWg",
-    "Shorts": "PLfsyxEcR4fng"
-  },
-  "refazer": {
-    "n": 4,
-    "tudo": true,
-    "videos": [
-      "t_EBBHIykPQ",
-      "XWGPBjVSsXs",
-      "IEGJ6lrwqiY",
-      "dqcZl2PDxNg",
-      "joiHIZBu2NY",
-      "cLw1EbZdX-U",
-      "AllW93Ftug0"
-    ]
-  },
-  "retirar": [
-    "ba9kgHCkRCA",
-    "hOTYi5vQawM",
-    "56rFiuRK3qE",
-    "YwjPBFO54D8",
-    "w4tBXjnHmJU",
-    "pH9FIkaChKY",
-    "t-PVCY_1_bE"
+ "canal": {
+  "nome": "Radar Maromba",
+  "arroba": "@RadarMarombaCortes",
+  "aviso": "Canal independente de cortes, feito por fãs. Não é canal oficial de nenhum dos criadores que aparecem aqui. Todo vídeo traz o crédito e o link do vídeo completo no canal de origem. Conteúdo de entretenimento e informação, não substitui orientação de médico, nutricionista ou educador físico. Titular do vídeo original: para pedir remoção, comente no vídeo ou use o e-mail da aba Sobre, e o vídeo sai do ar na hora.",
+  "categoria": "17",
+  "idioma": "pt-BR",
+  "tema": "mundo maromba (musculação, fisiculturismo, treino, dieta e bastidores dos influenciadores fitness)",
+  "publico": "brasileiros que treinam e acompanham influenciadores de musculação no YouTube e TikTok",
+  "hashtags": "#cortes #maromba #musculacao",
+  "tags_fixas": [
+   "cortes",
+   "maromba",
+   "musculação",
+   "fisiculturismo"
   ]
+ },
+ "fontes": [
+  {
+   "id": "UCPX0gLduKAfgr-HJENa7CFw",
+   "nome": "Renato Cariani",
+   "arroba": "@renatocariani",
+   "peso": 3
+  },
+  {
+   "id": "UCEI44xNfQmAukxMf1kW8d5g",
+   "nome": "Toguro",
+   "arroba": "@TOGURO2023",
+   "peso": 3
+  },
+  {
+   "id": "UC-j9NRGq1F0xRA3MIHtV0Vg",
+   "nome": "Mansão Maromba",
+   "arroba": "@Mansãomaromba",
+   "peso": 2
+  },
+  {
+   "id": "UC6gJAnIhDn2Fy_jZfICmgSA",
+   "nome": "Leo Stronda",
+   "arroba": "@leostrondaoficial",
+   "peso": 2
+  },
+  {
+   "id": "UCU_q46MCMEu5l2QdshV0hGQ",
+   "nome": "Rodrigo Góes",
+   "arroba": "@rodrigo",
+   "peso": 2
+  },
+  {
+   "id": "UCDZgRnMZqD1qeWqLCON8PRA",
+   "nome": "Fabio Giga",
+   "arroba": "@FabioGigaPRO",
+   "peso": 2
+  },
+  {
+   "id": "UCd4g7oX49jtbX7rN-wclkJg",
+   "nome": "Laércio Refundini",
+   "arroba": "@laerciorefundini",
+   "peso": 2
+  },
+  {
+   "id": "UCLfCo17TCjx7qf-JMhQioLQ",
+   "nome": "Gorgonoid",
+   "arroba": "@Gorgonoid",
+   "peso": 1
+  },
+  {
+   "id": "UCUOsr03iLj627hJm55cmIPw",
+   "nome": "Paulo Muzy",
+   "arroba": "@PauloMuzy",
+   "peso": 1
+  },
+  {
+   "id": "UCC4PiXBt_sGA7r3_eUPXAWg",
+   "nome": "CarianiTV",
+   "arroba": "@carianitv",
+   "peso": 2
+  }
+ ],
+ "por_video": {
+  "short": 3,
+  "longo": 2
+ },
+ "short": {
+  "min_s": 20,
+  "max_s": 80,
+  "w": 1080,
+  "h": 1920
+ },
+ "longo": {
+  "min_s": 150,
+  "max_s": 840,
+  "w": 1920,
+  "h": 1080
+ },
+ "idade_max_h": 120,
+ "videos_por_rodada": 8,
+ "audio_max_s_rodada": 14400,
+ "duracao_max_fonte_s": 12600,
+ "duracao_min_fonte_s": 240,
+ "altura_download": 1080,
+ "voz": "pm_alex",
+ "voz_reserva": "pt-BR-AntonioNeural",
+ "nota_minima": 6,
+ "tiktok": false,
+ "playlists": {
+  "Renato Cariani": "PLWgwk4f7lV_U",
+  "Toguro": "PLPHqix90APPY",
+  "Mansão Maromba": "PLYHfiM6wzQqY",
+  "Leo Stronda": "PLB6JBEh7ET78",
+  "Rodrigo Góes": "PLQV1Zd2wFWPg",
+  "Fabio Giga": "PLPQkV_I7yntA",
+  "Laércio Refundini": "PLB1fyfgMAqYw",
+  "Gorgonoid": "PLRijVP1_rYtM",
+  "Paulo Muzy": "PLbO_pcqDyjWg",
+  "Shorts": "PLfsyxEcR4fng",
+  "CarianiTV": "PLWgwk4f7lV_U"
+ },
+ "recomeco": "2026-12-10",
+ "referencias": [
+  "UCVikR4h2iTqTBRAqOSOgx1Q",
+  "UCVhdlI9e40AkvYCzY1xbcEg",
+  "UCBPXUbZhvvfEi66WACxxmQg",
+  "UCR2JuhbFIw0M-XAXlqrHXSA",
+  "UC5RY8SAFyiqhjSdOEkY8zVw",
+  "UCrCQ_UQ5whQMKUyqTtgBgpw",
+  "UCCwjS3Krl_MZs_4K679kngA",
+  "UCCMHwSDApsB9PkPhrXJpZlg",
+  "UCLMeuxtxiUAJiPfEqzqZOBg",
+  "UC3yLzhba3saaFfuDC6ROsmQ"
+ ],
+ "ref_dias": 12,
+ "ref_views_min": 1000,
+ "ref_por_rodada": 14,
+ "intervalo_min": {
+  "short": 30,
+  "longo": 45
+ },
+ "max_downloads_rodada": {
+  "short": 10,
+  "longo": 6
+ },
+ "max_por_fonte_rodada": 6,
+ "marca_opacidade": 0.5
 }

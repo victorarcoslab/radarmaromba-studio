@@ -87,6 +87,18 @@ def coletar() -> None:
                 log(f"[fontes] {vid}: volta para a fila a pedido (refazer {rf.get('n')})")
         gravar("fila.json", fila); gravar("vistos.json", vistos)
     limite = agora() - timedelta(hours=CFG["idade_max_h"])
+    import referencias
+    fontes_nome = {f["nome"]: f for f in CFG["fontes"]}
+    prioridade = []
+    for vid, rs in sorted(referencias.pendentes_por_video().items(), key=lambda kv: -max(r["views"] for r in kv[1])):
+        v = vistos.get(vid, {})
+        if v.get("status") in ("escolhido", "pulado"):          # já transcrito antes: volta para refazer o trecho de sucesso
+            if v.get("status") == "pulado" and v.get("motivo", "").startswith(("curto", "longo demais")):
+                referencias.marcar(vid, "impossivel"); continue
+            v["status"] = "novo"
+        f = fontes_nome.get(rs[0].get("fonte"))
+        if f:
+            prioridade.append({"id": vid, "titulo": rs[0].get("original_titulo") or "", "publicado": rs[0].get("original_publicado") or iso(agora()), "fonte": f})
     candidatos = []
     for f in CFG["fontes"]:
         try:
@@ -104,12 +116,14 @@ def coletar() -> None:
     por_fonte: dict = {}
     for c in candidatos:
         por_fonte.setdefault(c["fonte"]["id"], []).append(c)
-    ordem = []
+    ordem = list(prioridade)
     while any(por_fonte.values()):
         for k in list(por_fonte):
             if por_fonte[k]:
                 ordem.append(por_fonte[k].pop(0))
     prontos, segundos = 0, 0
+    vistos_ids = set()
+    ordem = [x for x in ordem if not (x["id"] in vistos_ids or vistos_ids.add(x["id"]))]
     for it in ordem[: CFG["videos_por_rodada"] * 3]:
         if prontos >= CFG["videos_por_rodada"] or segundos >= CFG["audio_max_s_rodada"]:
             break

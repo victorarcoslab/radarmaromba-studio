@@ -41,6 +41,29 @@ def logo(lado: int, opacidade: float = 0.88) -> Image.Image | None:
     return g.resize((lado, lado), Image.LANCZOS)
 
 
+def marca_dagua(lado: int, nome: str, fonte_path: str, opacidade: float = 0.5) -> Image.Image | None:
+    """Única marca-d'água do vídeo (Victor 10/12): foto de perfil redonda + nome do canal ao lado, em Montserrat amarelo
+    com contorno preto fino. O bloco inteiro sai com opacidade fraca."""
+    from PIL import ImageFont
+    lg = logo(lado, 1.0)
+    f = ImageFont.truetype(fonte_path, int(lado * 0.42))
+    stroke = max(2, int(lado * 0.035))
+    tw = int(f.getlength(nome)) + 2 * stroke
+    gap = int(lado * 0.16)
+    W = (lado + gap if lg is not None else 0) + tw + 4
+    im = Image.new("RGBA", (W, lado), (0, 0, 0, 0))
+    x = 0
+    if lg is not None:
+        im.alpha_composite(lg, (0, 0)); x = lado + gap
+    d = ImageDraw.Draw(im)
+    bb = f.getbbox(nome)
+    y = (lado - (bb[3] - bb[1])) // 2 - bb[1]
+    d.text((x + stroke, y), nome, font=f, fill=(255, 214, 0, 255), stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
+    a = im.getchannel("A").point(lambda v: int(v * opacidade))
+    im.putalpha(a)
+    return im
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else WORK
     out.mkdir(parents=True, exist_ok=True)

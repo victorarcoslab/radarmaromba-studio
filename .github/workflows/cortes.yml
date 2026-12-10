@@ -21,7 +21,7 @@ env:
 jobs:
   preparar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 50
     outputs:
       skip: ${{ steps.gate.outputs.skip }}
       dry: ${{ steps.gate.outputs.dry }}
@@ -41,6 +41,14 @@ jobs:
         run: |
           if [ -n "$ENV_FILES" ]; then echo "$ENV_FILES" | base64 -d | tar xz; python3 cortes/state.py restore; fi
           mkdir -p cortes/data && touch cortes/data/.keep
+      - name: cortes de sucesso de outros canais (referências) e recomeço do zero
+        if: steps.gate.outputs.skip != '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install -q requests
+          timeout 40m python3 cortes/run.py referencias || echo "referências falharam (segue)"
+          if [ -f cortes/.env ]; then python3 cortes/state.py save; fi
       - name: tira da agenda os vídeos pedidos em config.json
         if: steps.gate.outputs.skip != '1' && steps.gate.outputs.dry != '1'
         run: |
