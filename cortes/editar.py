@@ -242,68 +242,28 @@ def still_video(img: Path, audio: Path | None, dur: float, out: Path, W: int, H:
 
 
 def editar(c: dict, src: Path) -> dict:
-    """Devolve {"video": mp4 final, "capa": jpg, "duracao": s}."""
+    """Devolve {"video": mp4 final, "capa": jpg, "duracao": s}. Formato aprovado pelo Victor em 10/12 (formato.py):
+    pessoa em tela cheia sem zoom, só legenda palavra por palavra e a marca-d'água; Short abre com a frase mais forte."""
+    import formato
     tipo = c["tipo"]; curto = tipo == "short"
-    W, H = dims(src)
-    ow, oh = (CFG["short"]["w"], CFG["short"]["h"]) if curto else (CFG["longo"]["w"], CFG["longo"]["h"])
     wd = WORK / c["clip"]; wd.mkdir(parents=True, exist_ok=True)
     folga = c.get("folga_ini", 1.0)
     a, b = folga, min(duracao(src) - 0.05, folga + (c["fim"] - c["inicio"]))
     a, b = ajuste_fino(src, a, b)
-    pal_src = [{"t": p["t"] + folga, "w": p["w"]} for p in c.get("palavras", [])]
-    segs = trechos(src, a, b, tipo, [p["t"] for p in pal_src])
-    rosto_por_trecho(src, segs, 1.0 if curto else 3.0)
+    pal_src = []
+    ps = c.get("palavras", [])
+    for k, p in enumerate(ps):
+        f = p.get("f") or (ps[k + 1]["t"] if k + 1 < len(ps) else p["t"] + 0.4)
+        pal_src.append({"t": p["t"] + folga, "f": min(f, p["t"] + 1.2) + folga, "w": p["w"]})
+    partes = [(a, b)]
     g = gancho(c, pal_src, a, b) if curto else None
     if g:                                                    # Short abre com a frase mais forte (fala e rosto já no 1º quadro)
-        gs = {"a": g[0], "b": g[1], "z": 1.22}
-        rosto_por_trecho(src, [gs], 0.5)
-        segs = [gs] + segs
+        partes = [g, (a, b)]
         log(f"[editar] {c['clip']}: gancho de {g[1] - g[0]:.1f} s na abertura")
-    # 1) cada pedaço recortado e com zoom; depois junta sem recodificar
-    lista, mapa, t_novo = [], [], 0.0
-    for i, s in enumerate(segs):
-        d = s["b"] - s["a"]
-        p = wd / f"s{i:03d}.mp4"
-        sh(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{s['a']:.3f}", "-t", f"{d:.3f}", "-i", src, "-vf", recorte_ff(s, W, H, tipo) + f",fps={FPS}",
-            "-af", f"afade=t=in:d=0.012,afade=t=out:st={max(0, d - 0.015):.3f}:d=0.015,aresample=48000", "-preset", "veryfast", "-crf", "17", *ENC, p])
-        real = duracao(p)
-        mapa.append((s["a"], s["b"], t_novo)); t_novo += real
-        lista.append(f"file '{p.name}'")
-    (wd / "lista.txt").write_text("\n".join(lista))
-    corpo = wd / "corpo.mp4"
-    sh(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", wd / "lista.txt", "-c", "copy", corpo])
-    total = duracao(corpo)
-    log(f"[editar] {c['clip']}: corpo de {total:.0f} s em {len(segs)} pedaços; montando")
-    # 2) legenda no tempo novo
-    pal = []
-    for p in pal_src:
-        for x, y, tn in mapa:                                  # sem break: a frase do gancho aparece na abertura e no lugar dela
-            if x - 0.05 <= p["t"] <= y + 0.05:
-                pal.append({"t": round(min(total, tn + max(0, p["t"] - x)), 2), "w": p["w"]})
-    pal.sort(key=lambda p: p["t"])
-    legenda_ass(c, pal, total, wd / "legenda.ass")
-    sobreposicao(c, wd / "sobre.png")
-    # 3) capa / cartão de abertura + gancho narrado
+    final = wd / f"{c['clip']}.mp4"
+    formato.montar(src, partes, pal_src, tipo, wd, final)
     capa = wd / "capa.jpg"
     K.capa_longo(str(src), c, str(capa), a, b)
-    d_abre = 0.0                                             # sem abertura narrada: o vídeo começa direto na fala (pedido do Victor, 08/12)
-    cartao_final(c, wd / "final.jpg")
-    still_video(wd / "final.jpg", None, 2.2 if curto else 4.0, wd / "fim.mp4", ow, oh, False)
-    # 4) montagem final: abertura + corpo (legenda + faixa) + cartão final, áudio nivelado
-    final = wd / f"{c['clip']}.mp4"
-    fc = ("[0:v][2:v]overlay=0:0,ass=legenda.ass:fontsdir=fontes[b];"
-          "[b][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a0];[a0]loudnorm=I=-14:TP=-1.5:LRA=11[a]")
-    link = wd / "fontes"
-    if not link.exists():
-        link.symlink_to(FONTES_DIR, target_is_directory=True)
-    import subprocess
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "corpo.mp4", "-i", "fim.mp4", "-i", "sobre.png",
-                        "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-preset", "veryfast" if not curto else "medium",
-                        "-crf", "20", "-movflags", "+faststart", *ENC, final.name], cwd=wd, capture_output=True, text=True)
-    if r.returncode != 0:
-        raise RuntimeError("montagem falhou: " + r.stderr[-800:])
-    for p in wd.glob("s[0-9]*.mp4"):
-        p.unlink()
-    info = {"video": str(final), "capa": str(capa), "duracao": round(duracao(final), 1), "cortes": len(segs), "abertura_s": round(d_abre, 1)}
-    log(f"[editar] {c['clip']}: {info['duracao']} s, {len(segs)} pedaços, abertura {info['abertura_s']} s")
+    info = {"video": str(final), "capa": str(capa), "duracao": round(duracao(final), 1), "cortes": len(partes), "abertura_s": round(g[1] - g[0], 1) if g else 0.0}
+    log(f"[editar] {c['clip']}: {info['duracao']} s no formato aprovado, gancho {info['abertura_s']} s")
     return info
