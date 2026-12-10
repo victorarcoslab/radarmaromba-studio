@@ -107,9 +107,6 @@ def palavras():
     print(" ".join(w["w"] for w in out))
 
 
-if __name__ == "__main__":
-    globals()[sys.argv[1]]()
-
 
 def conferir():
     """O Gemini ouve o trecho e corrige a legenda (mesmo método dos cortes do canal)."""
@@ -120,3 +117,7 @@ def conferir():
     for a, b in zip(ws, novas):
         if a["w"] != b["w"]: print("TROCA", a["t"], a["w"], "->", b["w"])
     print(" ".join(w["w"] for w in novas))
+
+
+if __name__ == "__main__":
+    globals()[sys.argv[1]]()
