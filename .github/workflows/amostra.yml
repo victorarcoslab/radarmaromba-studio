@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: e
-        run: python3 -c "import json;print('e=' + ('2' if 'inicio' in json.load(open('amostra/pick.json')) else '1'))" >> "$GITHUB_OUTPUT"
+        run: python3 -c "import json;p=json.load(open('amostra/pick.json'));print('e=' + ('3' if p.get('conferir') else '2' if 'inicio' in p else '1'))" >> "$GITHUB_OUTPUT"
   audio:
     needs: etapa
     if: needs.etapa.outputs.e == '1'
@@ -78,3 +78,19 @@ jobs:
           git init -q -b amostra-hd && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -qm "trecho HD da amostra"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" amostra-hd
+  conferir:
+    needs: etapa
+    if: needs.etapa.outputs.e == '3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: amostra-hd, path: amostra/out}
+      - env: {GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}"}
+        run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q ffmpeg >/dev/null)
+          pip install -q requests
+          python3 amostra/achar.py conferir
+          cd amostra/out && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add -A && git commit -qm "legenda conferida" && git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:amostra-hd

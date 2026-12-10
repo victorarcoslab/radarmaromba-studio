@@ -109,3 +109,14 @@ def palavras():
 
 if __name__ == "__main__":
     globals()[sys.argv[1]]()
+
+
+def conferir():
+    """O Gemini ouve o trecho e corrige a legenda (mesmo método dos cortes do canal)."""
+    import legendas
+    ws = json.loads((OUT / "palavras.json").read_text(encoding="utf-8"))
+    novas = legendas.conferir_com_audio(ws, OUT / "trecho.mp4")
+    (OUT / "palavras_conferidas.json").write_text(json.dumps(novas, ensure_ascii=False, indent=0), encoding="utf-8")
+    for a, b in zip(ws, novas):
+        if a["w"] != b["w"]: print("TROCA", a["t"], a["w"], "->", b["w"])
+    print(" ".join(w["w"] for w in novas))
