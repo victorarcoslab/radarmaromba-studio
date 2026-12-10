@@ -296,7 +296,7 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
                     import legendas
                     pf = legendas.conferir_com_audio(legendas.fino(video["audio"], c["inicio"], c["fim"]), video["audio"])
                     if len(pf) >= 0.6 * len(c["palavras"]):
-                        c["palavras"] = [{"t": round(max(0.0, p["t"] - c["inicio"]), 2), "w": p["w"]} for p in pf]
+                        c["palavras"] = [{"t": round(max(0.0, p["t"] - c["inicio"]), 2), "f": round(max(0.0, p.get("f", p["t"] + 0.4) - c["inicio"]), 2), "w": p["w"]} for p in pf]
                         c["legenda"] = "conferida"
                 except Exception as e:
                     log(f"[legendas] {c['clip']}: ficou a transcrição simples ({str(e)[:120]})")
