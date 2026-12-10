@@ -9,7 +9,7 @@ from comum import CFG, BAIXADOS, BRT, agora, de_iso, iso, ler, gravar, log, aler
 
 def faltam_hoje(fila: list[dict]) -> dict:
     hoje = agora().astimezone(BRT).date().isoformat()
-    falta = dict(CFG["por_dia"])
+    falta = {k: 999 for k in ("short", "longo")}                  # Victor 10/12: sem limite por dia
     for c in fila:
         if c.get("dia") == hoje and c["status"] in ("baixado", "postado", "pronto"):
             falta[c["tipo"]] -= 1
@@ -47,13 +47,14 @@ def main() -> None:
     hoje = agora().astimezone(BRT).date().isoformat()
     falhas = 0; recusado = False
     for tipo in ("longo", "short"):
-        novos = sorted([c for c in fila if c["tipo"] == tipo and c["status"] == "novo" and de_iso(c["publicado"]) > limite],
-                       key=lambda c: -c["nota"])
+        novos = sorted([c for c in fila if c["tipo"] == tipo and c["status"] == "novo" and (de_iso(c["publicado"]) > limite or c.get("referencia"))],
+                       key=lambda c: (-int(bool(c.get("referencia"))), -c["nota"]))
+        novos = novos[: CFG.get("max_downloads_rodada", {}).get(tipo, 10)]
         por_fonte: dict = {}
         for c in novos:
             if falta[tipo] <= 0:
                 break
-            if por_fonte.get(c["fonte"], 0) >= max(1, CFG["por_dia"][tipo] // 2):   # variedade: não lotar o dia com uma pessoa só
+            if por_fonte.get(c["fonte"], 0) >= CFG.get("max_por_fonte_rodada", 6) and not c.get("referencia"):
                 continue
             try:
                 ok = baixar_trecho(c)
@@ -75,7 +76,7 @@ def main() -> None:
         alerta("o YouTube recusou os downloads do PC nesta rodada; a próxima rodada tenta de novo")
         log("[baixar] YouTube recusou o PC: rodada interrompida sem gastar tentativas")
     for c in fila:
-        if c["status"] == "novo" and de_iso(c["publicado"]) <= limite:
+        if c["status"] == "novo" and de_iso(c["publicado"]) <= limite and not c.get("referencia"):
             c["status"] = "velho"
     gravar("fila.json", fila)
     if falhas >= 3:

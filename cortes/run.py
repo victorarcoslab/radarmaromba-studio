@@ -35,10 +35,12 @@ def produzir() -> None:
     saida = DATA / "amostras"; saida.mkdir(exist_ok=True)
     if publicar_de_verdade() and publicar.pronto():
         publicar.sincronizar(postados); gravar("postados.json", postados)
-    feitos = 0
+    feitos = 0; sem_cota = False
     for c in sorted(fila, key=lambda x: x.get("fim", 0) - x.get("inicio", 0)):   # os mais curtos primeiro: um longo pesado não segura os outros
         if c["status"] != "baixado":
             continue
+        if sem_cota:                                             # cota do YouTube acabou: volta para a fila e baixa de novo depois
+            c["status"] = "novo"; continue
         _recursos(c["clip"])
         src = BAIXADOS / f"{c['clip']}.mp4"
         if not src.exists():
@@ -74,10 +76,9 @@ def produzir() -> None:
                 log(f"[produzir] {c['clip']} pronto (ensaio, não postado): {c['titulo']}")
             else:
                 quando = publicar.proximo_horario(c["tipo"], postados)
-                capa_boa = not str(c.get("capa_revisao", "")).startswith("REPROVADA")
-                if not capa_boa:                               # capa com defeito não sobe: o YouTube usa um quadro do vídeo
-                    alerta(f"capa de {c['clip']} reprovada na revisão visual: {c['capa_revisao'][:160]}")
-                r = publicar.enviar(Path(info["video"]), Path(info["capa"]) if capa_boa else None, c, quando)
+                if str(c.get("capa_revisao", "")).startswith("REPROVADA"):   # Victor 10/12: thumbnail SEMPRE; a revisão só registra
+                    log(f"[produzir] capa de {c['clip']} com ressalva da revisão: {c['capa_revisao'][:160]}")
+                r = publicar.enviar(Path(info["video"]), Path(info["capa"]), c, quando)
                 c.update(status="postado", youtube_id=r["id"], publica_em=iso(quando), capa_ok=r["capa"])
                 postados.append({"clip": c["clip"], "tipo": c["tipo"], "youtube_id": r["id"], "publica_em": iso(quando), "titulo": c["titulo"],
                                  "fonte": c["fonte"], "video": c["video"], "assunto": c.get("assunto", ""), "capa_ok": r["capa"]})
@@ -88,6 +89,10 @@ def produzir() -> None:
             feitos += 1
         except Exception as e:
             traceback.print_exc()
+            if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e) or "exceeded the number of videos" in str(e):
+                alerta(f"cota de envio do YouTube esgotada; {c['clip']} e o resto voltam para a fila")
+                c["status"] = "novo"; sem_cota = True
+                gravar("fila.json", fila); src.unlink(missing_ok=True); continue
             c["tentativas"] = c.get("tentativas", 0) + 1
             if c["tentativas"] >= 2:
                 c.update(status="falhou", motivo=str(e)[:300]); alerta(f"{c['clip']} falhou na edição/postagem: {str(e)[:200]}")
@@ -108,7 +113,8 @@ def produzir() -> None:
 
 
 def escolher_etapa() -> None:
-    import escolher, transcrever
+    import escolher, transcrever, referencias
+    refs = referencias.pendentes_por_video()
     fila = ler("fila.json", [])
     vistos = ler("vistos.json", {})
     from comum import CFG
@@ -122,12 +128,15 @@ def escolher_etapa() -> None:
         try:
             palavras = transcrever.transcrever(audio)
             video = {"id": vid, "titulo": v.get("titulo", ""), "duracao": v.get("duracao", 0), "publicado": v["publicado"],
-                     "fonte": fontes.get(v.get("fonte_id"), {"nome": v.get("fonte", ""), "arroba": ""}), "palavras": palavras, "audio": audio}
+                     "fonte": fontes.get(v.get("fonte_id"), {"nome": v.get("fonte", ""), "arroba": ""}), "palavras": palavras, "audio": audio,
+                     "referencias": refs.get(vid, [])}
             if len(palavras) < 200:
                 v.update(status="pulado", motivo="quase sem fala")
             else:
                 fila.extend(escolher.escolher(video, [c.get("assunto", "") for c in fila if c.get("assunto")]))
                 v["status"] = "escolhido"
+                if refs.get(vid):
+                    referencias.marcar(vid, "feito")
         except Exception as e:
             traceback.print_exc()
             v["tentativas"] = v.get("tentativas", 0) + 1
@@ -140,7 +149,14 @@ def escolher_etapa() -> None:
 
 if __name__ == "__main__":
     etapa = sys.argv[1]
-    if etapa == "descobrir":
+    if etapa == "referencias":
+        from comum import recomeco
+        recomeco()
+        try:
+            import referencias; referencias.atualizar()
+        except Exception:
+            traceback.print_exc()
+    elif etapa == "descobrir":
         import fontes; fontes.coletar()
     elif etapa == "escolher":
         escolher_etapa()
@@ -149,4 +165,4 @@ if __name__ == "__main__":
     elif etapa == "produzir":
         produzir()
     else:
-        sys.exit("uso: run.py descobrir|escolher|baixar|produzir")
+        sys.exit("uso: run.py referencias|descobrir|escolher|baixar|produzir")

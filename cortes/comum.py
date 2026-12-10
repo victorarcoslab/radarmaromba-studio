@@ -76,6 +76,18 @@ def ffmpeg_bin() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
+def recomeco() -> None:
+    """config.json "recomeco": quando muda, o estado (fila, vistos, postados, referências) é zerado uma vez."""
+    marca = CFG.get("recomeco")
+    f = DATA / "recomeco.txt"
+    if not marca or (f.exists() and f.read_text().strip() == marca):
+        return
+    for p in DATA.glob("*.json"):
+        p.unlink()
+    f.write_text(marca)
+    log(f"[recomeco] estado zerado ({marca})")
+
+
 def modo() -> dict:
     return json.loads((HERE / "modo.json").read_text())
 

@@ -123,6 +123,24 @@ def recorte_ff(s: dict, W: int, H: int, tipo: str) -> str:
     return f"crop={int(cw) // 2 * 2}:{int(ch) // 2 * 2}:{int(x)}:{int(y)},scale={ow}:{oh}:flags=lanczos,setsar=1"
 
 
+def gancho(c: dict, pal_src: list[dict], a: float, b: float) -> tuple[float, float] | None:
+    """Tempo (na fonte) da frase mais forte escolhida pelo Gemini, para abrir o Short. None se não achar ou se ela já abre o corte."""
+    import escolher as E
+    frase = c.get("gancho_frase") or ""
+    if len(frase.split()) < 4 or len(pal_src) < 10:
+        return None
+    i0 = E.ancora(pal_src, frase, (a + b) / 2, False, janela=(b - a) + 5)
+    i1 = E.ancora(pal_src, frase, (a + b) / 2, True, janela=(b - a) + 5)
+    if i0 is None or i1 is None or i1 < i0:
+        return None
+    ga = max(a, pal_src[i0]["t"] - 0.08)
+    gb = (pal_src[i1 + 1]["t"] - 0.04) if i1 + 1 < len(pal_src) else min(b, pal_src[i1]["t"] + 0.6)
+    gb = min(gb, pal_src[i1]["t"] + 0.9, b)
+    if ga - a < 3.0 or not (1.5 <= gb - ga <= 6.0):         # a frase já está no começo ou ficou longa/curta demais
+        return None
+    return round(ga, 3), round(gb, 3)
+
+
 def _f(nome: str, tam: int):
     return ImageFont.truetype(str(FONTES_DIR / nome), tam)
 
@@ -132,36 +150,32 @@ def sobreposicao(c: dict, out: Path) -> None:
     curto = c["tipo"] == "short"
     W, H = (CFG["short"]["w"], CFG["short"]["h"]) if curto else (CFG["longo"]["w"], CFG["longo"]["h"])
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    lado, mg = (150, 34) if curto else (128, 34)
+    lado, mg = (96, 34) if curto else (84, 30)
     try:
         import marca
-        lg = marca.logo(lado)
-    except Exception:
-        lg = None
+        lg = marca.marca_dagua(lado, CFG["canal"]["nome"], str(FONTES_DIR / "Montserrat-ExtraBold.ttf"), CFG.get("marca_opacidade", 0.5))
+    except Exception as e:
+        log(f"[editar] marca-d'água falhou: {str(e)[:120]}"); lg = None
+    topo_marca = 150 if curto else mg
     if lg is not None:
-        im.alpha_composite(lg, (W - lado - mg, 150 if curto else mg))
+        im.alpha_composite(lg, (W - lg.width - mg, topo_marca))
     txt = (c.get("contexto") or "").upper()
     base = 150 if curto else 44
     if txt:
         tam = 58 if curto else 44
-        larg_max = (W - 2 * (lado + mg + 30)) if curto else W * 0.6        # no Short a faixa fica entre as margens, sem encostar na marca
+        larg_max = (W - 120) if curto else W * 0.55
         f = _f("Montserrat-Black.ttf", tam)
         px, py = 34, 20
         while f.getlength(txt) + 2 * px > larg_max and tam > 26:
             tam -= 2; f = _f("Montserrat-Black.ttf", tam)
         tw = f.getlength(txt)
         x0 = (W - tw) / 2 - px if curto else 48
-        y0 = (150 + (lado - (tam + 2 * py + 6)) // 2) if curto else 44
+        y0 = (topo_marca + lado + 24) if curto else 44           # no Short a faixa fica logo abaixo da marca-d'água
         d.rounded_rectangle((x0, y0, x0 + tw + 2 * px, y0 + tam + 2 * py + 6), 22, fill=(0, 0, 0, 215))
         d.rounded_rectangle((x0, y0, x0 + 14, y0 + tam + 2 * py + 6), 7, fill=(255, 230, 0, 255))
         d.text((x0 + px + 6, y0 + py - 4), txt, font=f, fill=(255, 255, 255, 255))
         base = y0 + tam + 2 * py + 6
-    cred = f"Fonte: {c['fonte']}  •  vídeo completo na descrição"
-    f2 = _f("Montserrat-ExtraBold.ttf", 30 if curto else 26)
-    tw = f2.getlength(cred)
-    pos = ((W - tw) / 2, H - 96) if curto else (52, base + 14)             # no longo, logo abaixo da faixa (o canto direito é da marca)
-    d.text(pos, cred, font=f2, fill=(255, 255, 255, 215), stroke_width=4, stroke_fill=(0, 0, 0, 230))
-    im.save(out)
+    im.save(out)                                            # crédito da fonte fica na descrição e no cartão final
 
 
 def _ass_t(t: float) -> str:
@@ -239,6 +253,12 @@ def editar(c: dict, src: Path) -> dict:
     pal_src = [{"t": p["t"] + folga, "w": p["w"]} for p in c.get("palavras", [])]
     segs = trechos(src, a, b, tipo, [p["t"] for p in pal_src])
     rosto_por_trecho(src, segs, 1.0 if curto else 3.0)
+    g = gancho(c, pal_src, a, b) if curto else None
+    if g:                                                    # Short abre com a frase mais forte (fala e rosto já no 1º quadro)
+        gs = {"a": g[0], "b": g[1], "z": 1.22}
+        rosto_por_trecho(src, [gs], 0.5)
+        segs = [gs] + segs
+        log(f"[editar] {c['clip']}: gancho de {g[1] - g[0]:.1f} s na abertura")
     # 1) cada pedaço recortado e com zoom; depois junta sem recodificar
     lista, mapa, t_novo = [], [], 0.0
     for i, s in enumerate(segs):
@@ -257,9 +277,10 @@ def editar(c: dict, src: Path) -> dict:
     # 2) legenda no tempo novo
     pal = []
     for p in pal_src:
-        for x, y, tn in mapa:
+        for x, y, tn in mapa:                                  # sem break: a frase do gancho aparece na abertura e no lugar dela
             if x - 0.05 <= p["t"] <= y + 0.05:
-                pal.append({"t": round(min(total, tn + max(0, p["t"] - x)), 2), "w": p["w"]}); break
+                pal.append({"t": round(min(total, tn + max(0, p["t"] - x)), 2), "w": p["w"]})
+    pal.sort(key=lambda p: p["t"])
     legenda_ass(c, pal, total, wd / "legenda.ass")
     sobreposicao(c, wd / "sobre.png")
     # 3) capa / cartão de abertura + gancho narrado

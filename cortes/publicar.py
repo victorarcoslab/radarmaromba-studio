@@ -51,15 +51,13 @@ def trava_canal() -> None:
 
 def proximo_horario(tipo: str, postados: list[dict]) -> datetime:
     """Próximo horário livre do tipo (hora de Brasília), pelo menos 12 min à frente."""
-    ocupados = {p["publica_em"] for p in postados if p.get("tipo") == tipo}
-    dia = agora().astimezone(BRT).date()
-    for d in range(0, 6):
-        for hm in CFG["horarios_brt"][tipo]:
-            h, m = map(int, hm.split(":"))
-            dt = datetime(dia.year, dia.month, dia.day, h, m, tzinfo=BRT) + timedelta(days=d)
-            if dt > agora() + timedelta(minutes=12) and iso(dt) not in ocupados:
-                return dt
-    return agora() + timedelta(hours=1)
+    # Victor 10/12: sem limite por dia. Sai o quanto antes, com um intervalo mínimo entre vídeos do mesmo tipo.
+    gap = timedelta(minutes=CFG.get("intervalo_min", {}).get(tipo, 30))
+    ult = max((de_iso(p["publica_em"]) for p in postados if p.get("tipo") == tipo), default=None)
+    dt = agora() + timedelta(minutes=12)
+    if ult and ult + gap > dt:
+        dt = ult + gap
+    return dt.replace(second=0, microsecond=0)
 
 
 def sincronizar(postados: list[dict]) -> None:

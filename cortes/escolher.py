@@ -59,6 +59,8 @@ MOMENTO = {{
  "contexto": "legenda fixa curta no topo do vídeo, até 6 palavras",
  "capa_linhas": [[{{"t": "PALAVRAS", "cor": "branco|amarelo|vermelho"}}, ...], ...]  (1 ou 2 linhas ENORMES, no máximo 5 palavras no total, 2 cores por linha no máximo; a palavra mais forte em amarelo ou vermelho),
  "capa_legenda": "frase curta e COMPLETA de 2 a 5 palavras dita no trecho, que faça sentido sozinha (nunca cortada no meio), para o balão pequeno do topo",
+ "gancho_frase": "SÓ NOS SHORTS: a frase mais forte e chocante do momento (6 a 14 palavras, 2 a 4 segundos), copiada EXATAMENTE da transcrição; ela abre o Short antes do começo do assunto, então tem que prender sozinha nos 3 primeiros segundos",
+ "referencia": "id do CORTE DE SUCESSO que este momento refaz (da lista abaixo), ou vazio",
  "capa_tempo": segundo do trecho em que quem fala está com a expressão mais forte,
  "descricao": "2 a 3 frases neutras resumindo o que é dito",
  "tags": ["8 a 12 tags"],
@@ -147,7 +149,8 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
             "capa_legenda": " ".join(str(m.get("capa_legenda", "")).split()[:6])[:44], "capa_tempo": round(min(max(ct, a), b) - a, 2),
             "descricao": str(m.get("descricao", "")).strip(), "tags": [str(t)[:30] for t in (m.get("tags") or [])][:12],
             "assunto": str(m.get("assunto", "")).strip(), "preciso": preciso,
-            "abre_como": str(m.get("abre_como", "")).strip(), "fecha_como": str(m.get("fecha_como", "")).strip()}
+            "abre_como": str(m.get("abre_como", "")).strip(), "fecha_como": str(m.get("fecha_como", "")).strip(),
+            "gancho_frase": str(m.get("gancho_frase", "")).strip()[:160], "referencia": str(m.get("referencia", "") or "").strip()[:20]}
 
 
 AFINAR = """Você é o editor que marca o ponto EXATO de corte de um vídeo de musculação e fitness. Recebe duas janelas da transcrição com as
@@ -211,12 +214,20 @@ def afinar(m: dict, palavras: list[dict], lim: dict, dur: float, dica: str = "")
 def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
     """Devolve os momentos escolhidos (tipo short/longo) de um vídeo novo."""
     s, l = CFG["short"], CFG["longo"]
+    refs = video.get("referencias") or []
+    nr = {"short": sum(1 for r in refs if r["tipo"] == "short"), "longo": sum(1 for r in refs if r["tipo"] == "longo")}
     sistema = SISTEMA.format(canal=CFG["canal"]["nome"], tema=CFG["canal"]["tema"], publico=CFG["canal"]["publico"], fontes=", ".join(f["nome"] for f in CFG["fontes"]),
-                             n_short=CFG["por_video"]["short"] + 2, n_longo=CFG["por_video"]["longo"] + 1,
+                             n_short=CFG["por_video"]["short"] + 2 + nr["short"], n_longo=CFG["por_video"]["longo"] + 1 + nr["longo"],
                              smin=s["min_s"] + 4, smax=s["max_s"] - 6, lmin=l["min_s"] + 20, lmax=l["max_s"] - 30)
     user = (f"VÍDEO: {video['titulo']}\nCANAL: {video['fonte']['nome']}\nDURAÇÃO: {video['duracao']} s\n"
             f"ASSUNTOS QUE O NOSSO CANAL JÁ POSTOU NOS ÚLTIMOS DIAS (não repetir): {'; '.join(assuntos_recentes[-40:]) or 'nenhum'}\n\n"
-            "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; pode ter erros de nome):\n"
+            + (("\nCORTES DE SUCESSO: outros canais de cortes já cortaram estes trechos DESTE vídeo e eles estão bombando. PRIORIDADE MÁXIMA: "
+                "refaça CADA UM deles, com o mesmo começo e o mesmo fim (ache as falas abaixo na transcrição; se o canal de cortes "
+                "recortou mal, acerte as bordas para o assunto ficar completo), no mesmo tipo (short/longo), e ponha o id em \"referencia\". "
+                "Depois, se sobrar, escolha outros momentos como sempre.\n"
+                + "\n".join(f"- id {r['id']} | {r['tipo']} de {r['duracao']} s | {r['views']} views | título: {r['titulo']} | assunto: {r.get('assunto', '')} | "
+                             f"começa: \"{r.get('fala_inicio', '')}\" | termina: \"{r.get('fala_fim', '')}\"" for r in refs) + "\n\n") if refs else "")
+            + "TRANSCRIÇÃO AUTOMÁTICA (o número entre colchetes é o segundo em que a linha começa; pode ter erros de nome):\n"
             + transcricao(video["palavras"]))
     d = ask_json(sistema, user, temperature=0.6)
     if isinstance(d, list):                                 # às vezes o Gemini devolve a lista direto
@@ -244,12 +255,16 @@ def escolher(video: dict, assuntos_recentes: list[str]) -> list[dict]:
                 break
         bons = [x for x in (_ajusta(m, video["palavras"], lim, video["duracao"]) for m in (d.get(chave) or []) if isinstance(m, dict)) if x]
         log(f"[escolher] {video['id']}: {chave} propostos {len(d.get(chave) or [])}, no tamanho {len(bons)}")
-        bons.sort(key=lambda x: (-int(x["preciso"]), -x["nota"]))
+        ids_ref = {r["id"] for r in refs}
+        for m in bons:
+            if m["referencia"] not in ids_ref:
+                m["referencia"] = ""
+        bons.sort(key=lambda x: (-int(bool(x["referencia"])), -int(x["preciso"]), -x["nota"]))
         usados = []
         for m in bons:
-            if len(usados) >= CFG["por_video"][tipo]:
+            if len(usados) >= CFG["por_video"][tipo] + nr[tipo] and not m["referencia"]:
                 break
-            if m["nota"] < CFG["nota_minima"]:
+            if m["nota"] < CFG["nota_minima"] and not m["referencia"]:
                 continue
             m = afinar(m, video["palavras"], lim, video["duracao"])         # crava a palavra exata do começo e do fim
             if not m or any(m["inicio"] < u["fim"] and u["inicio"] < m["fim"] for u in usados + out):
