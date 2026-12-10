@@ -8,7 +8,16 @@ concurrency: {group: amostra-corte, cancel-in-progress: true}
 permissions: {contents: write}
 env: {PYTHONUNBUFFERED: "1", PYTHONUTF8: "1"}
 jobs:
+  etapa:
+    runs-on: ubuntu-24.04
+    outputs: {e: "${{ steps.e.outputs.e }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: e
+        run: python3 -c "import json;print('e=' + ('2' if 'inicio' in json.load(open('amostra/pick.json')) else '1'))" >> "$GITHUB_OUTPUT"
   audio:
+    needs: etapa
+    if: needs.etapa.outputs.e == '1'
     runs-on: [self-hosted, cortes]
     timeout-minutes: 90
     defaults: {run: {shell: cmd}}
@@ -33,17 +42,18 @@ jobs:
           pip install -q faster-whisper numpy requests
           python3 amostra/achar.py local
           rm -f amostra/out/orig_audio.*
-      - uses: actions/upload-artifact@v4
-        with: {name: a3, path: amostra/out, retention-days: 2}
+      - run: |
+          cd amostra/out
+          git init -q -b amostra-hd && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add -A && git commit -qm "transcricao" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" amostra-hd
   video:
-    needs: local
+    needs: etapa
+    if: needs.etapa.outputs.e == '2'
     runs-on: [self-hosted, cortes]
     timeout-minutes: 60
     defaults: {run: {shell: cmd}}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {name: a3, path: amostra/out}
       - run: python -m pip install -q -U --user "yt-dlp[default]" imageio-ffmpeg
       - run: python amostra/achar.py video
       - uses: actions/upload-artifact@v4

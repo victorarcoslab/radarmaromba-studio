@@ -73,6 +73,7 @@ def local():
         r1, i = achar(ws, p["fala_inicio"])
         r2, j = achar(ws, p["fala_fim"], ws[i]["t"] if i is not None else 0)
         print("match", r1, r2)
+        (OUT / "transcricao.json").write_text(json.dumps(ws, ensure_ascii=False), encoding="utf-8")
         j_end = min(len(ws) - 1, j + len(norm(p["fala_fim"])) - 1)
         k = j_end
         while k < len(ws) - 1 and ws[k]["w"][-1] not in ".!?" and ws[k + 1]["t"] - ws[j_end]["f"] < 5:
