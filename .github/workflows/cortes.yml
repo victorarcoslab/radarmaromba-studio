@@ -3,7 +3,7 @@ name: cortes
 # O download roda num executor próprio (PC do Victor) porque o YouTube recusa o yt-dlp vindo dos servidores do GitHub.
 on:
   schedule:
-    - cron: "23 9,12,15,18,21,0 * * *"
+    - cron: "23 */2 * * *"   # a cada 2 h: o GitHub descarta boa parte dos disparos agendados (só ~1-2 de 6 saíam por dia)
   workflow_dispatch:
     inputs:
       dry_run: {description: "1 = não posta nada", default: "0"}
