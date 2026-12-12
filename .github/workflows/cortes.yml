@@ -188,3 +188,25 @@ jobs:
           git worktree add -q --detach /tmp/wt && cd /tmp/wt
           git checkout -q --orphan amostras && git rm -rfq . && cp -r "$GITHUB_WORKSPACE/cortes/saida/." .
           git add -A && git commit -qm "amostras do ensaio" && git push -qf origin amostras
+
+  encadear:
+    # O agendador do GitHub pula a maior parte dos horários (só 1-2 rodadas por dia saíam). Sem limite diário:
+    # cada rodada real dispara a próxima 20 min depois de terminar (folga para o YouTube não recusar o download no PC).
+    needs: [preparar, produzir]
+    if: always() && needs.preparar.outputs.skip != '1' && needs.preparar.outputs.dry != '1' && github.event_name != 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions: {actions: write, contents: read}
+    steps:
+      - name: dispara a próxima rodada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          sleep 1200
+          A=$(gh api "repos/$REPO/contents/cortes/modo.json?ref=main" -H "Accept: application/vnd.github.raw" | python3 -c "import json,sys;print(int(json.load(sys.stdin)['ativo']))")
+          [ "$A" = 1 ] || { echo "canal desligado em modo.json"; exit 0; }
+          R=$(gh api "repos/$REPO/actions/workflows/cortes.yml/runs?created=>=$(date -u +%F)" --jq .total_count)
+          echo "rodadas hoje: $R"
+          [ "$R" -lt 14 ] || { echo "trava de segurança: muitas rodadas hoje"; exit 0; }
+          gh api -X POST "repos/$REPO/actions/workflows/cortes.yml/dispatches" -f ref=main && echo "próxima rodada disparada"
