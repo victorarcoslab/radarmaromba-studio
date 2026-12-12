@@ -1,0 +1,32 @@
+name: teste-enquadramento
+# Só teste da thread "Corrigir enquadramento dos cortes": baixa 5 trechos pelo PC e grava no ramo teste-enquadramento. Não posta nada.
+on:
+  push:
+    branches: ["claude/project-thread-12gwg7"]
+    paths: ["teste_enq/trechos.json"]
+permissions: {contents: write}
+env: {PYTHONUNBUFFERED: "1", PYTHONUTF8: "1"}
+jobs:
+  baixar:
+    runs-on: [self-hosted, cortes]
+    timeout-minutes: 60
+    defaults: {run: {shell: cmd}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install -q -U --user "yt-dlp[default]" imageio-ffmpeg
+      - run: python teste_enq/pegar.py
+      - uses: actions/upload-artifact@v4
+        with: {name: trechos, path: teste_enq/out, retention-days: 2}
+      - if: always()
+        run: if exist teste_enq\out rmdir /s /q teste_enq\out
+  gravar:
+    needs: baixar
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: trechos, path: out}
+      - run: |
+          cd out && ls -la
+          git init -q -b teste-enquadramento && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add -A && git commit -qm "trechos para teste de enquadramento"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" teste-enquadramento
