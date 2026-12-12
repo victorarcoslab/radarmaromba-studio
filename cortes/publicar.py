@@ -5,7 +5,7 @@ import json, os, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import requests
-from comum import CFG, HERE, BRT, agora, de_iso, iso, log
+from comum import CFG, HERE, BRT, agora, de_iso, iso, log, titulo_forte
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
@@ -89,7 +89,7 @@ def descricao(c: dict) -> str:
 
 def enviar(video: Path, capa: Path | None, c: dict, quando: datetime) -> dict:
     trava_canal()
-    titulo = c["titulo"] if c["tipo"] == "longo" else (c["titulo"][:88] + " #shorts")
+    titulo = titulo_forte(c["titulo"]) if c["tipo"] == "longo" else (titulo_forte(c["titulo"]) + " #shorts")
     body = {"snippet": {"title": titulo[:100], "description": descricao(c), "tags": c.get("tags", [])[:15] + CFG["canal"]["tags_fixas"] + [c["fonte"]],
                         "categoryId": CFG["canal"]["categoria"], "defaultLanguage": "pt-BR", "defaultAudioLanguage": "pt-BR"},
             "status": {"privacyStatus": "private", "publishAt": quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),

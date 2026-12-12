@@ -94,3 +94,14 @@ def modo() -> dict:
 
 def publicar_de_verdade() -> bool:
     return modo().get("publicar") is True and os.environ.get("DRY_RUN", "0") != "1"
+
+
+def titulo_forte(t: str, limite: int = 60) -> str:
+    """Padrão de título dos cortes (Victor 12/12): TUDO EM MAIÚSCULO, curto e chamativo. Corta na última palavra inteira."""
+    t = " ".join(str(t).replace("#shorts", "").replace("#Shorts", "").split()).upper().strip(" -|:")
+    if len(t) > limite:
+        t = t[:limite].rsplit(" ", 1)[0].rstrip(" ,;:-|")
+        soltas = {"E", "DE", "DO", "DA", "DOS", "DAS", "A", "O", "AS", "OS", "QUE", "COM", "NO", "NA", "EM", "PARA", "POR", "UM", "UMA", "SE", "MAS"}
+        while " " in t and t.rsplit(" ", 1)[1] in soltas:
+            t = t.rsplit(" ", 1)[0].rstrip(" ,;:-|")
+    return t

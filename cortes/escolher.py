@@ -2,7 +2,7 @@
 já com título, gancho narrado, contexto e texto da capa. Nada pode ser inventado: tudo sai do que foi dito."""
 from __future__ import annotations
 import re
-from comum import CFG, log
+from comum import CFG, log, titulo_forte
 from llm import ask_json
 
 SISTEMA = """Você é o editor-chefe de um canal brasileiro INDEPENDENTE de cortes do {tema} chamado "{canal}".
@@ -54,7 +54,7 @@ MOMENTO = {{
  "ultima_frase": "as 6 a 8 últimas palavras do momento, copiadas EXATAMENTE da transcrição",
  "abre_como": "como o momento abre o assunto (1 frase)", "fecha_como": "como o momento fecha a ideia (1 frase)",
  "nota": 1-10 (força do momento para quem nunca viu o vídeo),
- "titulo": "título do YouTube, até 70 caracteres, específico, com o nome de quem fala; sem CAIXA ALTA inteira",
+ "titulo": "título do YouTube TODO EM CAIXA ALTA, CURTO (até 45 caracteres, 3 a 7 palavras), SENSACIONALISTA e chamativo: a frase mais chocante do trecho, a revelação, o conflito ou a pergunta que dá vontade de clicar, com o nome de quem fala quando couber (ex.: \"RENAN DETONA A SECRETÁRIA AO VIVO\", \"ELE NÃO ACREDITOU NO QUE OUVIU\"). Forte no tom, mas fiel ao que foi dito",
  "gancho": "1 ou 2 frases (até 30 palavras no Short, até 45 no longo) que o NOSSO narrador fala antes do corte, dando o contexto que falta e a pergunta que o trecho responde. Sem repetir a fala.",
  "contexto": "legenda fixa curta no topo do vídeo, até 6 palavras",
  "capa_linhas": [[{{"t": "PALAVRAS", "cor": "branco|amarelo|vermelho"}}, ...], ...]  (1 ou 2 linhas ENORMES, no máximo 5 palavras no total, 2 cores por linha no máximo; a palavra mais forte em amarelo ou vermelho),
@@ -144,7 +144,7 @@ def _ajusta(m: dict, palavras: list[dict], lim: dict, dur: float) -> dict | None
         ct = float(m.get("capa_tempo", a + d / 2))
     except (TypeError, ValueError):
         ct = a + d / 2
-    return {"inicio": round(a, 2), "fim": round(b, 2), "nota": float(m.get("nota", 5) or 5), "titulo": str(m["titulo"]).strip()[:95],
+    return {"inicio": round(a, 2), "fim": round(b, 2), "nota": float(m.get("nota", 5) or 5), "titulo": titulo_forte(str(m["titulo"])),
             "gancho": str(m["gancho"]).strip(), "contexto": str(m.get("contexto", "")).strip()[:48], "capa_linhas": ok,
             "capa_legenda": " ".join(str(m.get("capa_legenda", "")).split()[:6])[:44], "capa_tempo": round(min(max(ct, a), b) - a, 2),
             "descricao": str(m.get("descricao", "")).strip(), "tags": [str(t)[:30] for t in (m.get("tags") or [])][:12],
