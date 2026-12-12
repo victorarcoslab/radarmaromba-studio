@@ -3,7 +3,8 @@ só a pessoa em tela cheia, resolução cheia do original, SEM zoom, SEM inserts
 legenda pequena palavra por palavra no tempo da fala (fade curto suave, palavra falada em amarelo); marca-d'água fraca
 do canal no canto superior direito; áudio -14 LUFS com pico -3 dB. Short = 1080x1920 (rosto enquadrado por tomada,
 sem câmera nadando; ver enquadrar.py: foca em quem fala e mostra o quadro inteiro quando o recorte cortaria o cenário);
-longo = 1920x1080 (quadro inteiro, sem esticar)."""
+longo = 1920x1080 (quadro inteiro, sem esticar).
+Victor 12/12: vídeos LONGOS saem SEM legenda queimada (nem o degradê dela); Shorts seguem com a legenda."""
 from __future__ import annotations
 import json, subprocess
 from pathlib import Path
@@ -109,8 +110,8 @@ def render_trecho(src, a: float, b: float, words: list[dict], tipo: str, out: Pa
     W, H = (1080, 1920) if curto else (1920, 1080)
     dur = b - a
     pal = [{"t": w["t"] - a, "f": min(w.get("f", w["t"] + 0.35), b) - a, "w": w["w"]} for w in words if a - 0.05 <= w["t"] < b]
-    leg = Legenda(pal, dur, W, curto)
-    wm = _marca(curto); deg = _degrade(W, H, curto)
+    leg = Legenda(pal, dur, W, curto) if curto else None          # longo sai sem legenda (Victor 12/12)
+    wm = _marca(curto); deg = _degrade(W, H, curto) if curto else None
     pl = None
     if curto:
         import enquadrar
@@ -140,8 +141,9 @@ def render_trecho(src, a: float, b: float, words: list[dict], tipo: str, out: Pa
         else:
             img = f if (SW, SH) == (W, H) else cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4)
         cv = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).convert("RGBA")
-        cv.alpha_composite(deg)
-        leg.desenha(cv, n / FPS)
+        if leg is not None:
+            cv.alpha_composite(deg)
+            leg.desenha(cv, n / FPS)
         if wm is not None:
             cv.alpha_composite(wm, (W - wm.width - 28, 36))
         wr.stdin.write(cv.convert("RGB").tobytes())
