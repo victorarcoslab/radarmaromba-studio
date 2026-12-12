@@ -2,7 +2,7 @@
 Reprova o que inventa, distorce, acusa sem atribuir ou usa linguagem que derruba anúncios. Tenta consertar 1 vez."""
 from __future__ import annotations
 import re
-from comum import log
+from comum import log, titulo_forte
 from llm import ask_json
 
 PROIBIDAS = re.compile(r"\b(porra|caralh\w*|merda|put[ao]s?|fdp|foda\w*|vagabund\w+|bost\w+|desgraçad\w+|viad\w+|estupr\w+|suic[ií]d\w+)\b", re.I)
@@ -15,6 +15,8 @@ de erro factual, difamação, perda de anúncios e violação das regras do YouT
 
 Reprove (aprovado=false) se algum texto:
 - afirma algo que não foi dito no trecho, exagera, inverte o sentido ou promete o que o vídeo não entrega;
+  (O título TODO EM CAIXA ALTA, curto e sensacionalista é o estilo do canal: NÃO reprove pelo tom forte, só se o
+  título afirmar algo falso. Se corrigir o título, mantenha em CAIXA ALTA e com até 45 caracteres.)
 - apresenta como FATO uma acusação ou ofensa contra pessoa/grupo (precisa estar atribuída a quem fala, ou em forma de pergunta);
 - tem palavrão, insulto, violência gráfica, conteúdo sexual ou pedido de voto/doação;
 - erra o nome de quem fala;
@@ -47,7 +49,7 @@ def revisar(c: dict) -> tuple[bool, str]:
         return False, f"revisor indisponível: {str(e)[:120]}"
     for k, v in (d.get("correcoes") or {}).items():
         if k in ("titulo", "gancho", "contexto", "capa_legenda", "descricao") and isinstance(v, str) and v.strip():
-            c[k] = v.strip()
+            c[k] = titulo_forte(v) if k == "titulo" else v.strip()
         if k == "capa_linhas" and isinstance(v, list) and v:
             try:
                 c[k] = [[{"t": str(s["t"]).upper(), "cor": s.get("cor", "branco")} for s in l] for l in v[:2]]
