@@ -2,7 +2,8 @@
 só a pessoa em tela cheia, resolução cheia do original, SEM zoom, SEM inserts, SEM texto na tela além da legenda;
 legenda pequena palavra por palavra no tempo da fala (fade curto suave, palavra falada em amarelo); marca-d'água fraca
 do canal no canto superior direito; áudio -14 LUFS com pico -3 dB. Short = 1080x1920 (rosto enquadrado por tomada,
-sem câmera nadando); longo = 1920x1080 (quadro inteiro)."""
+sem câmera nadando; ver enquadrar.py: foca em quem fala e mostra o quadro inteiro quando o recorte cortaria o cenário);
+longo = 1920x1080 (quadro inteiro, sem esticar)."""
 from __future__ import annotations
 import json, subprocess
 from pathlib import Path
@@ -101,34 +102,6 @@ def _degrade(W: int, H: int, curto: bool) -> Image.Image:
     return Image.fromarray(g, "RGBA")
 
 
-def _enquadramento(src, a: float, dur: float, SW: int, SH: int) -> tuple[np.ndarray, np.ndarray]:
-    """Centro do rosto por quadro, FIXO dentro de cada tomada (troca só quando a câmera corta)."""
-    w, h = 480, int(round(480 * SH / SW / 2) * 2)
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-i", str(src), "-t", f"{dur:.3f}", "-r", str(FPS), "-vf", f"scale={w}:{h}",
-                          "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
-    gr = np.frombuffer(raw, np.uint8).reshape(-1, h, w)
-    N = len(gr); k = SW / w
-    small = [cv2.resize(x, (96, int(96 * h / w))).astype(np.int16) for x in gr]
-    cortes = [0] + [i for i in range(1, N) if np.mean(np.abs(small[i] - small[i - 1])) > 28] + [N]
-    cortes = sorted(set([c for j, c in enumerate(cortes) if j == 0 or c - cortes[j - 1] > 8] + [N]))
-    casc = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    cx = np.full(N, np.nan); cy = np.full(N, np.nan)
-    for i in range(0, N, 3):
-        f = casc.detectMultiScale(gr[i], 1.1, 6, minSize=(24, 24))
-        if len(f):
-            x, y, fw, fh = max(f, key=lambda r: r[2] * r[3])
-            cx[i], cy[i] = (x + fw / 2) * k, (y + fh / 2) * k
-    ultimo = (SW / 2, SH * 0.38)
-    for j in range(len(cortes) - 1):
-        s, e = cortes[j], cortes[j + 1]
-        xs, ys = cx[s:e], cy[s:e]
-        ok = ~np.isnan(xs)
-        if ok.any():
-            ultimo = (float(np.median(xs[ok])), float(np.median(ys[ok])))
-        cx[s:e], cy[s:e] = ultimo
-    return cx, cy
-
-
 def render_trecho(src, a: float, b: float, words: list[dict], tipo: str, out: Path) -> float:
     """Renderiza [a, b] da fonte (só vídeo) no formato aprovado. words com t/f em tempo da fonte."""
     curto = tipo == "short"
@@ -138,9 +111,12 @@ def render_trecho(src, a: float, b: float, words: list[dict], tipo: str, out: Pa
     pal = [{"t": w["t"] - a, "f": min(w.get("f", w["t"] + 0.35), b) - a, "w": w["w"]} for w in words if a - 0.05 <= w["t"] < b]
     leg = Legenda(pal, dur, W, curto)
     wm = _marca(curto); deg = _degrade(W, H, curto)
-    cx = cy = None
+    pl = None
     if curto:
-        cx, cy = _enquadramento(src, a, dur, SW, SH)
+        import enquadrar
+        pl = enquadrar.plano(src, a, dur, FPS, W, H)
+        log(f"[formato] enquadramento: {sum(p['modo'] == 'inteiro' for p in pl) * 100 // max(1, len(pl))}% quadro inteiro, "
+            f"{len({(round(p.get('cx', 0)), round(p.get('cy', 0))) for p in pl if p['modo'] == 'recorte'})} posições de recorte")
     rd = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-i", str(src), "-t", f"{dur:.3f}", "-r", str(FPS),
                            "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
     wr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -153,13 +129,14 @@ def render_trecho(src, a: float, b: float, words: list[dict], tipo: str, out: Pa
             break
         f = np.frombuffer(buf, np.uint8).reshape(SH, SW, 3)
         if curto:
-            i = min(n, len(cx) - 1)
-            ch = SH; cw = ch * 9 / 16
-            if cw > SW:
-                cw = SW; ch = cw * 16 / 9
-            x0 = int(np.clip(cx[i] - cw / 2, 0, SW - cw)); y0 = int(np.clip(cy[i] - ch * 0.42, 0, SH - ch))
-            img = cv2.resize(f[y0:y0 + int(ch), x0:x0 + int(cw)], (W, H), interpolation=cv2.INTER_LANCZOS4)
-            img = cv2.filter2D(img, -1, SHARP)                       # nitidez leve no ampliado
+            p = pl[min(n, len(pl) - 1)]
+            if p["modo"] == "recorte":
+                img = enquadrar.recorte(f, p, W, H)
+                img = cv2.filter2D(img, -1, SHARP)                   # nitidez leve no ampliado
+            else:                                                    # cenário inteiro, sem cortar nada
+                img = enquadrar.inteiro(f, W, H, y_centro=H * 0.40)
+        elif abs(SW / SH - W / H) > 0.02:                            # longo de fonte que não é 16:9: não estica
+            img = enquadrar.inteiro(f, W, H)
         else:
             img = f if (SW, SH) == (W, H) else cv2.resize(f, (W, H), interpolation=cv2.INTER_LANCZOS4)
         cv = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).convert("RGBA")
