@@ -105,3 +105,26 @@ def titulo_forte(t: str, limite: int = 60) -> str:
         while " " in t and t.rsplit(" ", 1)[1] in soltas:
             t = t.rsplit(" ", 1)[0].rstrip(" ,;:-|")
     return t
+
+
+def vaga(tipo: str, postados: list[dict], reservados: int = 0) -> datetime | None:
+    """Com "por_dia" no config.json (Victor 15/12: 1 Short + 1 longo por dia): devolve o próximo horário livre do tipo,
+    de hoje até "dias_a_frente" dias adiante (hora de Brasília em "hora_brt"), ou None se a agenda já está cheia.
+    `reservados` = cortes já baixados/prontos que vão ocupar as primeiras vagas. Sem "por_dia", devolve None."""
+    lim = (CFG.get("por_dia") or {}).get(tipo)
+    if not lim:
+        return None
+    hora = (CFG.get("hora_brt") or {}).get(tipo, 18 if tipo == "short" else 11)
+    hoje = agora().astimezone(BRT).date()
+    for k in range(int(CFG.get("dias_a_frente", 1)) + 1):
+        d = hoje + timedelta(days=k)
+        n = sum(1 for p in postados if p.get("tipo") == tipo and de_iso(p["publica_em"]).astimezone(BRT).date() == d)
+        livres = lim - n
+        if livres <= 0:
+            continue
+        if reservados >= livres:
+            reservados -= livres
+            continue
+        dt = datetime(d.year, d.month, d.day, int(hora), 0, tzinfo=BRT) + timedelta(minutes=30 * (n + reservados))
+        return max(dt, (agora() + timedelta(minutes=12)).replace(second=0, microsecond=0))
+    return None
