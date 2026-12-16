@@ -9,7 +9,7 @@ from __future__ import annotations
 import json, os, shutil, subprocess, sys, traceback
 from datetime import timedelta
 from pathlib import Path
-from comum import BAIXADOS, DATA, HERE, WORK, sh, agora, de_iso, iso, ler, gravar, log, alerta, publicar_de_verdade
+from comum import BAIXADOS, CFG, DATA, HERE, WORK, sh, agora, de_iso, iso, ler, gravar, log, alerta, publicar_de_verdade
 
 
 def _recursos(clip: str) -> None:
@@ -41,8 +41,14 @@ def produzir() -> None:
             continue
         if sem_cota:                                             # cota do YouTube acabou: volta para a fila e baixa de novo depois
             c["status"] = "novo"; continue
-        _recursos(c["clip"])
         src = BAIXADOS / f"{c['clip']}.mp4"
+        if CFG.get("por_dia") and publicar_de_verdade() and publicar.pronto():
+            try:
+                publicar.proximo_horario(c["tipo"], postados)
+            except publicar.SemVaga:                             # limite por dia: agenda cheia, o corte volta para a fila
+                log(f"[produzir] {c['clip']}: agenda de {c['tipo']} cheia (limite por dia), fica para depois")
+                c["status"] = "novo"; src.unlink(missing_ok=True); continue
+        _recursos(c["clip"])
         if not src.exists():
             c["status"] = "novo" if c.get("tentativas", 0) < 3 else "falhou"   # artefato não chegou: baixa de novo
             c["tentativas"] = c.get("tentativas", 0) + 1

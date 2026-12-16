@@ -5,7 +5,7 @@ import json, os, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import requests
-from comum import CFG, HERE, BRT, agora, de_iso, iso, log, titulo_forte
+from comum import CFG, HERE, BRT, vaga, agora, de_iso, iso, log, titulo_forte
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos"
@@ -49,8 +49,17 @@ def trava_canal() -> None:
     _tok["canal_ok"] = True
 
 
+class SemVaga(Exception):
+    """A agenda do tipo já está cheia (limite por dia): o corte fica para outra rodada."""
+
+
 def proximo_horario(tipo: str, postados: list[dict]) -> datetime:
     """Próximo horário livre do tipo (hora de Brasília), pelo menos 12 min à frente."""
+    if CFG.get("por_dia"):                                       # Victor 15/12: limite por dia (1 Short + 1 longo)
+        dt = vaga(tipo, postados)
+        if dt is None:
+            raise SemVaga(tipo)
+        return dt
     # Victor 10/12: sem limite por dia. Sai o quanto antes, com um intervalo mínimo entre vídeos do mesmo tipo.
     gap = timedelta(minutes=CFG.get("intervalo_min", {}).get(tipo, 30))
     ult = max((de_iso(p["publica_em"]) for p in postados if p.get("tipo") == tipo), default=None)

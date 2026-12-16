@@ -4,11 +4,21 @@ import sys, time
 from datetime import timedelta
 import shutil
 JS = ["--js-runtimes", "node"] if shutil.which("node") else []
-from comum import CFG, BAIXADOS, BRT, agora, de_iso, iso, ler, gravar, log, alerta, sh, ffmpeg_bin
+from comum import CFG, BAIXADOS, BRT, vaga, agora, de_iso, iso, ler, gravar, log, alerta, sh, ffmpeg_bin
 
 
 def faltam_hoje(fila: list[dict]) -> dict:
     hoje = agora().astimezone(BRT).date().isoformat()
+    if CFG.get("por_dia"):                                        # Victor 15/12: 1 Short + 1 longo por dia; só baixa o que cabe na agenda
+        postados = ler("postados.json", [])
+        falta = {}
+        for k in ("short", "longo"):
+            espera = sum(1 for c in fila if c["tipo"] == k and c["status"] in ("baixado", "pronto"))
+            n = 0
+            while n < 20 and vaga(k, postados, espera + n):
+                n += 1
+            falta[k] = n
+        return falta
     falta = {k: 999 for k in ("short", "longo")}                  # Victor 10/12: sem limite por dia
     for c in fila:
         if c.get("dia") == hoje and c["status"] in ("baixado", "postado", "pronto"):

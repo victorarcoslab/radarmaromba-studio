@@ -83,7 +83,7 @@
  },
  "short": {
   "min_s": 20,
-  "max_s": 80,
+  "max_s": 50,
   "w": 1080,
   "h": 1920
  },
@@ -141,5 +141,14 @@
   "longo": 6
  },
  "max_por_fonte_rodada": 6,
- "marca_opacidade": 0.5
+ "marca_opacidade": 0.5,
+ "por_dia": {
+  "short": 1,
+  "longo": 1
+ },
+ "hora_brt": {
+  "short": 18,
+  "longo": 11
+ },
+ "dias_a_frente": 1
 }
